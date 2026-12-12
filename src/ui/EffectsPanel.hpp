@@ -15,6 +15,9 @@ protected:
     bool init(EditorUI* editorUI);
     void onCycle(cocos2d::CCObject*);
     void onColor(cocos2d::CCObject*);
+    void onShape(cocos2d::CCObject*);
+    void refresh3D(float);
+    void build3DGrid(cocos2d::CCMenu* menu);
     void onGenerate(cocos2d::CCObject*);
     void selectSubTab(int index);
     void setStatus(std::string const& text, cocos2d::ccColor3B color = {180, 235, 255});
@@ -43,6 +46,7 @@ protected:
     cocos2d::CCSprite* m_swatch = nullptr;
     cocos2d::ccColor3B m_pulseColor{255, 80, 160};
     std::vector<Cycle> m_cycles;
+    int m_shape = 0;
 };
 
 } // namespace autodeco

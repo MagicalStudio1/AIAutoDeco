@@ -31,8 +31,8 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
 
 void styleBg(CCNodeRGBA* bg) {
     if (!bg) return;
-    bg->setColor({240, 244, 255});
-    bg->setOpacity(232);
+    bg->setColor({20, 24, 40});
+    bg->setOpacity(246);
 }
 
 CCNode* toggleSprite(bool on) {
@@ -98,12 +98,12 @@ void GlassButton::updateBGImage(char const* bgName) {
     std::string n = bgName ? bgName : "";
 
     ccColor3B col{255, 255, 255};
-    GLubyte op = 150;
-    ccColor3B txt{22, 26, 40};
+    GLubyte op = 34;
+    ccColor3B txt{245, 247, 255};
     if (n == "GJ_button_01.png") { col = WHITE_; op = 242; txt = {18, 22, 36}; }
     else if (n == "GJ_button_02.png") { col = ACCENT; op = 235; txt = {255, 255, 255}; }
     else if (n == "GJ_button_06.png") { col = {220, 70, 85}; op = 235; txt = {255, 255, 255}; }
-    else if (n == "GJ_button_05.png") { col = {200, 210, 235}; op = 200; }
+    else if (n == "GJ_button_05.png") { col = {120, 130, 160}; op = 90; }
 
     m_bg = rounded(m_w, m_h, col, op);
     m_bg->setPosition({m_w * 0.5f, m_h * 0.5f});
@@ -135,11 +135,11 @@ bool SegmentedTabs::init(std::vector<std::string> names, float tabW, float h, st
     this->setAnchorPoint({0.5f, 0.5f});
     this->ignoreAnchorPointForPosition(false);
 
-    auto* bar = rounded(total, h, {255, 255, 255}, 110);
+    auto* bar = rounded(total, h, {255, 255, 255}, 30);
     bar->setPosition({total * 0.5f, h * 0.5f});
     this->addChild(bar, 0);
 
-    m_pill = rounded(tabW - 6.f, h - 6.f, {255, 255, 255}, 255);
+    m_pill = rounded(tabW - 6.f, h - 6.f, {255, 255, 255}, 235);
     m_pill->setPosition({tabW * 0.5f, h * 0.5f});
     this->addChild(m_pill, 1);
 
@@ -183,7 +183,7 @@ void SegmentedTabs::select(int index, bool animate) {
         m_pill->setPosition(target);
     }
     for (int i = 0; i < static_cast<int>(m_labels.size()); ++i) {
-        m_labels[i]->setColor({22, 26, 40});
+        m_labels[i]->setColor(i == index ? ccColor3B{18, 22, 36} : ccColor3B{235, 240, 255});
     }
 }
 

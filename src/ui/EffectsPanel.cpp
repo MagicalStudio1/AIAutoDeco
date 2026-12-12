@@ -120,6 +120,89 @@ void darken(std::vector<std::string>& f, float factor) {
     setField(f, "41", "1");
     setField(f, "43", fmt::format("{}a{:.3f}a{:.3f}a{}a{}", static_cast<int>(std::lround(h)), s, v * factor, sf, vf));
 }
+
+void dropField(std::vector<std::string>& f, std::string const& key) {
+    for (size_t i = 0; i + 1 < f.size();) {
+        if (f[i] == key) f.erase(f.begin() + static_cast<long>(i), f.begin() + static_cast<long>(i) + 2);
+        else i += 2;
+    }
+}
+
+struct Layer { float dx, dy, rot, scale, dark; };
+
+std::vector<Layer> prismLayers(int sides, int n, float off) {
+    std::vector<Layer> L;
+    for (int i = 1; i <= n; ++i) {
+        float t = static_cast<float>(i) / n;
+        L.push_back({0.f, off * i * 0.5f, i * (360.f / sides), 1.f - 0.15f * t, 0.92f - 0.35f * t});
+    }
+    return L;
+}
+
+std::vector<Layer> ringLayers(int count, float rx, float ry, float scale, float rotOffset) {
+    std::vector<Layer> L;
+    for (int k = 0; k < count; ++k) {
+        float a = 6.2831853f * k / count;
+        float s = std::sin(a);
+        L.push_back({rx * std::cos(a), ry * s, a * 57.2958f + rotOffset, scale, 0.55f + 0.4f * (s + 1.f) * 0.5f});
+    }
+    return L;
+}
+
+std::vector<Layer> layersFor(int shape, int n, float off) {
+    std::vector<Layer> L;
+    auto stack = [&](auto fn) {
+        for (int i = 1; i <= n; ++i) {
+            float t = static_cast<float>(i) / n;
+            L.push_back(fn(static_cast<float>(i), t));
+        }
+    };
+    switch (shape) {
+        case 0:  return ringLayers(std::max(8, 2 * n), off * n * 1.8f, off * n * 0.5f, 0.55f, 0.f);  // planet + ring
+        case 13: return ringLayers(std::max(8, 2 * n), off * n * 1.2f, off * n * 1.2f, 0.6f, 0.f);   // donut
+        case 14: return ringLayers(5, off * 3.f, off * 3.f, 0.8f, 0.f);                               // star
+        case 2:  return prismLayers(8, n, off);
+        case 7:  return prismLayers(5, n, off);
+        case 8:  return prismLayers(6, n, off);
+        case 11: return ringLayers(std::max(6, 2 * n), off * n * 0.9f, off * n * 0.9f, 0.85f, 37.f);
+        case 12: return ringLayers(std::max(6, 2 * n), off * n * 0.9f, off * n * 0.9f, 0.85f, 41.f);
+        case 3:  stack([&](float i, float t) { return Layer{off * i * 0.3f, off * i * 0.3f, 45.f * i, 1.f - 0.1f * t, 0.9f - 0.3f * t}; }); break;
+        case 5:  stack([&](float i, float t) { return Layer{0.f, off * i, 45.f * i, 1.f - 0.6f * t, 0.9f - 0.4f * t}; }); break;
+        case 9:  stack([&](float i, float t) { return Layer{off * i * 0.6f, 0.f, 0.f, 1.f, 1.f - 0.25f * t}; }); break;
+        case 10: stack([&](float i, float t) { return Layer{0.f, off * i * 1.5f, 0.f, 1.f - 0.75f * t, 0.95f - 0.4f * t}; }); break;
+        case 4:  stack([&](float i, float t) { return Layer{0.f, off * i * 1.2f, 0.f, 1.f - 0.7f * t, 0.95f - 0.4f * t}; }); break;
+        case 6:  stack([&](float i, float t) { return Layer{-off * i, off * i * 0.5f, 0.f, 1.f, 0.9f - 0.5f * t}; }); break;
+        default: stack([&](float i, float t) { return Layer{off * i, off * i, 0.f, 1.f, 0.9f - 0.5f * t}; }); break;
+    }
+    return L;
+}
+
+std::string buildLayers(EditorUI* ui, Sel const& sel, std::vector<Layer> const& layers) {
+    auto* lel = ui->m_editorLayer;
+    std::string out;
+    for (auto* o : sel.objs) {
+        if (o->m_isTrigger) continue;
+        auto base = splitFields(o->getSaveString(lel));
+        dropField(base, "57"); // copies must not join the original's groups
+        float x = std::strtof(getField(base, "2", "0").c_str(), nullptr);
+        float y = std::strtof(getField(base, "3", "0").c_str(), nullptr);
+        float rot0 = std::strtof(getField(base, "6", "0").c_str(), nullptr);
+        float sc0 = std::strtof(getField(base, "32", "1").c_str(), nullptr);
+        if (sc0 <= 0.f) sc0 = 1.f;
+        int z0 = std::atoi(getField(base, "25", "0").c_str());
+        for (auto const& L : layers) {
+            auto f = base;
+            setField(f, "2", fmt::format("{:.2f}", x + L.dx));
+            setField(f, "3", fmt::format("{:.2f}", y + L.dy));
+            setField(f, "6", fmt::format("{:.1f}", rot0 + L.rot));
+            setField(f, "32", fmt::format("{:.3f}", sc0 * L.scale));
+            setField(f, "25", std::to_string(z0 - 1));
+            darken(f, L.dark);
+            out += joinFields(f) + ";";
+        }
+    }
+    return out;
+}
 } // namespace
 
 EffectsPanel* EffectsPanel::create(EditorUI* editorUI) {
@@ -154,13 +237,13 @@ bool EffectsPanel::init(EditorUI* editorUI) {
 
     m_statusLabel = CCLabelBMFont::create("Select objects in the editor, then Generate.", "chatFont.fnt");
     m_statusLabel->setScale(0.72f);
-    m_statusLabel->setColor({30, 90, 170});
-    m_statusLabel->setPosition({cx, 72.f});
+    m_statusLabel->setColor({150, 205, 255});
+    m_statusLabel->setPosition({cx, 46.f});
     this->addChild(m_statusLabel);
 
     auto* genSpr = glass::GlassButton::create("Generate!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
     auto* genBtn = CCMenuItemSpriteExtra::create(genSpr, this, menu_selector(EffectsPanel::onGenerate));
-    genBtn->setPosition({cx, 32.f});
+    genBtn->setPosition({cx, 18.f});
     menu->addChild(genBtn);
 
     this->selectSubTab(0);
@@ -175,10 +258,10 @@ void EffectsPanel::refreshSelectionLabel() {
     auto sel = getSelection(m_editorUI);
     if (!sel.valid()) {
         m_selLabel->setString("No objects selected");
-        m_selLabel->setColor({170, 90, 0});
+        m_selLabel->setColor({255, 190, 90});
     } else {
         m_selLabel->setString(fmt::format("{} objects selected ({:.0f} x {:.0f})", sel.objs.size(), sel.maxX - sel.minX, sel.maxY - sel.minY).c_str());
-        m_selLabel->setColor({22, 26, 40});
+        m_selLabel->setColor({242, 245, 255});
     }
 }
 
@@ -220,11 +303,7 @@ void EffectsPanel::selectSubTab(int index) {
             addCycle("Time", {"0.25", "0.5", "1", "2"}, 1);
             break;
         case 2:
-            addCycle("Layers", {"2", "4", "6", "8"}, 1);
-            addCycle("Dir", {"NE", "NW", "SE", "SW"}, 3);
-            addCycle("Offset", {"2", "3", "5", "8"}, 1);
-            addCycle("Dark", {"Soft", "Medium", "Strong"}, 1);
-            break;
+            break; // shapes are chosen from the grid
         default:
             addCycle("Preset", {"Swing", "Float", "Spin"}, 0);
             addCycle("Count", {"4", "8", "16"}, 1);
@@ -247,6 +326,10 @@ void EffectsPanel::selectSubTab(int index) {
         c.label = spr->m_label;
     }
 
+    if (index == 2) {
+        this->build3DGrid(menu);
+    }
+
     if (index == 0) {
         auto* lbl = CCLabelBMFont::create("Color", "bigFont.fnt");
         lbl->setScale(0.4f);
@@ -265,13 +348,13 @@ void EffectsPanel::selectSubTab(int index) {
     char const* help[4] = {
         "Color pulses on the selected objects.",
         "Move or rotate the selection once.",
-        "Adds darker layers behind for a 3D look.",
+        "Pick a 3D shape, select objects, then Generate.",
         "Repeating swing / float / spin triggers."
     };
     auto* h = CCLabelBMFont::create(help[index], "chatFont.fnt");
     h->setScale(0.7f);
-    h->setColor({70, 80, 105});
-    h->setPosition({cxm, 100.f});
+    h->setColor({175, 182, 205});
+    h->setPosition({cxm, 110.f});
     m_content->addChild(h);
 }
 
@@ -297,7 +380,7 @@ void EffectsPanel::onColor(CCObject*) {
 void EffectsPanel::onGenerate(CCObject*) {
     this->refreshSelectionLabel();
     if (!getSelection(m_editorUI).valid()) {
-        this->setStatus("Chon object trong editor truoc!", {170, 90, 0});
+        this->setStatus("Chon object trong editor truoc!", {255, 190, 90});
         return;
     }
     switch (m_sub) {
@@ -325,7 +408,7 @@ void EffectsPanel::generatePulse() {
         str += pulseTrigger(sel.minX - 60.f - i * spacing * 0.0f + i * spacing, sel.maxY + 90.f, gid, m_pulseColor, fi, hold, fo);
     }
     size_t c = createObjectsAbsolute(m_editorUI, str, false);
-    this->setStatus(c ? fmt::format("Done! {} pulse trigger(s), group {}.", c, gid) : "Loi tao trigger!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
+    this->setStatus(c ? fmt::format("Done! {} pulse trigger(s), group {}.", c, gid) : "Loi tao trigger!", c ? ccColor3B{140, 255, 170} : ccColor3B{255, 135, 125});
 }
 
 void EffectsPanel::generateMoveRotate() {
@@ -352,45 +435,65 @@ void EffectsPanel::generateMoveRotate() {
         str = centerObject(sel.cx(), sel.cy(), cgid) + rotateTrigger(x, y, gid, cgid, ANG[cyc(3)], t);
     }
     size_t c = createObjectsAbsolute(m_editorUI, str, false);
-    this->setStatus(c ? fmt::format("Done! Trigger added (group {}).", gid) : "Loi tao trigger!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
+    this->setStatus(c ? fmt::format("Done! Trigger added (group {}).", gid) : "Loi tao trigger!", c ? ccColor3B{140, 255, 170} : ccColor3B{255, 135, 125});
 }
 
 void EffectsPanel::generateDepth() {
     auto sel = getSelection(m_editorUI);
-    auto* lel = m_editorUI->m_editorLayer;
-    static constexpr int LAYERS[] = {2, 4, 6, 8};
-    static constexpr float OFFS[] = {2, 3, 5, 8};
-    static constexpr float DARK[] = {0.85f, 0.7f, 0.55f};
-    int layers = LAYERS[cyc(0)];
-    float off = OFFS[cyc(2)];
-    float dirX = (cyc(1) == 0 || cyc(1) == 2) ? 1.f : -1.f;
-    float dirY = (cyc(1) == 0 || cyc(1) == 1) ? 1.f : -1.f;
-    float dark = DARK[cyc(3)];
-
-    std::string out;
-    size_t srcCount = 0;
-    for (auto* o : sel.objs) {
-        if (o->m_isTrigger) continue;
-        auto fields = splitFields(o->getSaveString(lel));
-        ++srcCount;
-        float x = std::strtof(getField(fields, "2", "0").c_str(), nullptr);
-        float y = std::strtof(getField(fields, "3", "0").c_str(), nullptr);
-        int z = std::atoi(getField(fields, "25", "0").c_str());
-        for (int i = layers; i >= 1; --i) {
-            auto f = fields;
-            setField(f, "2", fmt::format("{:.2f}", x - dirX * off * i));
-            setField(f, "3", fmt::format("{:.2f}", y - dirY * off * i));
-            setField(f, "25", std::to_string(z - i));
-            darken(f, std::pow(dark, static_cast<float>(i) / layers * 2.f));
-            out += joinFields(f) + ";";
-        }
+    auto layers = layersFor(m_shape, 4, 3.f);
+    if (sel.objs.size() * layers.size() > 60000) {
+        this->setStatus("Qua nhieu object, chon it hon.", {190, 40, 50});
+        return;
     }
-    if (out.empty() || srcCount * layers > 60000) {
-        this->setStatus(out.empty() ? "Khong co object hop le!" : "Qua nhieu object, giam Layers.", {190, 40, 50});
+    std::string out = buildLayers(m_editorUI, sel, layers);
+    if (out.empty()) {
+        this->setStatus("Khong co object hop le!", {190, 40, 50});
         return;
     }
     size_t c = createObjectsAbsolute(m_editorUI, out, false);
-    this->setStatus(c ? fmt::format("Done! {} depth objects added.", c) : "Loi tao object!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
+    this->setStatus(c ? fmt::format("Done! {} 3D objects added.", c) : "Loi tao object!", c ? ccColor3B{140, 255, 170} : ccColor3B{255, 135, 125});
+}
+
+void EffectsPanel::onShape(CCObject* sender) {
+    m_shape = static_cast<CCNode*>(sender)->getTag();
+    this->scheduleOnce(schedule_selector(EffectsPanel::refresh3D), 0.f);
+}
+
+void EffectsPanel::refresh3D(float) {
+    this->selectSubTab(2);
+}
+
+void EffectsPanel::build3DGrid(CCMenu* menu) {
+    static char const* NAMES[15] = {
+        "Hanh tinh", "Lap phuong", "Bat giac", "Kim cuong", "Kim tu thap",
+        "Tu dien", "Lang tru tam giac", "Ngu giac", "Luc giac", "Tru",
+        "Non", "Icosaedron", "Dodecaedron", "Vanh khuyen", "Ngoi sao"
+    };
+    auto dir = Mod::get()->getResourcesDir();
+    float cx = m_size.width * 0.5f;
+    for (int i = 0; i < 15; ++i) {
+        int c = i % 5, r = i / 5;
+        bool on = (i == m_shape);
+        auto* card = CCNode::create();
+        card->setContentSize({66.f, 40.f});
+        auto* plate = glass::rounded(66.f, 40.f, on ? ccColor3B{255, 255, 255} : ccColor3B{120, 130, 160}, on ? 110 : 40);
+        plate->setPosition({33.f, 20.f});
+        card->addChild(plate);
+        auto* icon = CCSprite::create((dir / ("icon_" + std::to_string(i) + ".png")).string().c_str());
+        if (icon) {
+            icon->setScale(28.f / 96.f);
+            icon->setPosition({33.f, 20.f});
+            card->addChild(icon, 2);
+        }
+        auto* btn = CCMenuItemSpriteExtra::create(card, this, menu_selector(EffectsPanel::onShape));
+        btn->setTag(i);
+        btn->setPosition({cx + (static_cast<float>(c) - 2.f) * 74.f, 172.f - static_cast<float>(r) * 46.f});
+        menu->addChild(btn);
+        (void)NAMES;
+    }
+    if (m_selLabel) {
+        m_selLabel->setString(fmt::format("3D: {}", m_shape >= 0 && m_shape < 15 ? NAMES[m_shape] : "").c_str());
+    }
 }
 
 void EffectsPanel::generateAnimate() {
@@ -427,7 +530,7 @@ void EffectsPanel::generateAnimate() {
         }
     }
     size_t c = createObjectsAbsolute(m_editorUI, str, false);
-    this->setStatus(c ? fmt::format("Done! {} objects/triggers (group {}).", c, gid) : "Loi tao trigger!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
+    this->setStatus(c ? fmt::format("Done! {} objects/triggers (group {}).", c, gid) : "Loi tao trigger!", c ? ccColor3B{140, 255, 170} : ccColor3B{255, 135, 125});
 }
 
 } // namespace autodeco

@@ -265,7 +265,7 @@ bool DrawPopup::init(EditorUI* editorUI) {
 
     m_statusLabel = CCLabelBMFont::create("Draw, then press Build.", "chatFont.fnt");
     m_statusLabel->setScale(0.7f);
-    m_statusLabel->setColor({30, 90, 170});
+    m_statusLabel->setColor({150, 205, 255});
     m_statusLabel->setAnchorPoint({0.f, 0.5f});
     m_statusLabel->setPosition({16.f, 266.f});
     m_mainLayer->addChild(m_statusLabel);
@@ -470,7 +470,7 @@ bool AIPromptPopup::init(std::vector<uint8_t> refBytes, Done done) {
 
     m_status = CCLabelBMFont::create(m_ref.empty() ? "No reference image (optional: use Ref Img first)." : "Reference image will be sent to the AI.", "chatFont.fnt");
     m_status->setScale(0.7f);
-    m_status->setColor({30, 90, 170});
+    m_status->setColor({150, 205, 255});
     m_status->setPosition({m_size.width * 0.5f, 74.f});
     m_mainLayer->addChild(m_status);
 
@@ -494,12 +494,12 @@ void AIPromptPopup::onGenerate(CCObject*) {
     auto cfg = AIConfig::loadFromSettings();
     if (cfg.apiKey.empty()) {
         m_status->setString("Missing API key! Design tab > API Config.");
-        m_status->setColor({190, 40, 50});
+        m_status->setColor({255, 135, 125});
         return;
     }
     m_busy = true;
     m_status->setString(fmt::format("Asking {} ({})...", cfg.provider, cfg.model).c_str());
-    m_status->setColor({150, 105, 0});
+    m_status->setColor({255, 230, 130});
 
     Ref<AIPromptPopup> self = this;
     m_ai.requestObjectGrid(cfg, m_input->getString(), m_ref, 64, 48,
@@ -507,7 +507,7 @@ void AIPromptPopup::onGenerate(CCObject*) {
             self->m_busy = false;
             if (!err.empty() || keys.empty()) {
                 self->m_status->setString(err.c_str());
-                self->m_status->setColor({190, 40, 50});
+                self->m_status->setColor({255, 135, 125});
                 return;
             }
             if (self->m_done) self->m_done(std::move(keys), cols, rows);

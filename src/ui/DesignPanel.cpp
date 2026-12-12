@@ -50,7 +50,7 @@ CCMenuItemToggler* createCheckboxRow(
 
     auto* lbl = CCLabelBMFont::create(labelText, "bigFont.fnt");
     lbl->setScale(0.42f);
-    lbl->setColor({22, 26, 40});
+    lbl->setColor({242, 245, 255});
     lbl->setAnchorPoint({0.f, 0.5f});
     lbl->setPosition({pos.x + 32.f, pos.y});
     parent->addChild(lbl);
@@ -231,7 +231,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
 
     m_styleDescLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_styleDescLabel->setScale(0.85f);
-    m_styleDescLabel->setColor({22, 26, 40});
+    m_styleDescLabel->setColor({242, 245, 255});
     m_styleDescLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 82.f});
     this->addChild(m_styleDescLabel);
 
@@ -289,7 +289,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     // Density stepper button
     auto* densTitle = CCLabelBMFont::create("Density:", "bigFont.fnt");
     densTitle->setScale(0.42f);
-    densTitle->setColor({22, 26, 40});
+    densTitle->setColor({242, 245, 255});
     densTitle->setAnchorPoint({0.f, 0.5f});
     densTitle->setPosition({col2X - 16.f, row3Y});
     this->addChild(densTitle);
@@ -319,7 +319,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
         "chatFont.fnt"
     );
     m_statusLabel->setScale(0.75f);
-    m_statusLabel->setColor({30, 90, 170});
+    m_statusLabel->setColor({150, 205, 255});
     m_statusLabel->setPosition({m_size.width * 0.5f, 70.f});
     this->addChild(m_statusLabel);
 
@@ -442,7 +442,7 @@ void DesignPanel::runFinishApply(AnalyzedLayout const& layout, std::optional<AID
         Notification::create(note, NotificationIcon::Success)->show();
         if (m_close) m_close();
     } else {
-        setStatus(res.message, {190, 40, 50});
+        setStatus(res.message, {255, 135, 125});
         Notification::create(res.message, NotificationIcon::Error)->show();
     }
 }
@@ -450,7 +450,7 @@ void DesignPanel::runFinishApply(AnalyzedLayout const& layout, std::optional<AID
 void DesignPanel::onBuildDeco(CCObject*) {
     if (m_isBuilding) return;
     if (!m_editorUI || !m_editorUI->m_editorLayer) {
-        setStatus("Editor layer not found!", {190, 40, 50});
+        setStatus("Editor layer not found!", {255, 135, 125});
         return;
     }
 
@@ -461,31 +461,31 @@ void DesignPanel::onBuildDeco(CCObject*) {
         std::string msg = m_options.selectedOnly
             ? "No blocks selected! Select blocks or uncheck 'Selected Only'."
             : "No layout blocks found in level!";
-        setStatus(msg, {170, 90, 0});
+        setStatus(msg, {255, 190, 90});
         return;
     }
 
     if (!m_options.useCloudAI) {
-        setStatus("Generating local procedural deco...", {20, 130, 60});
+        setStatus("Generating local procedural deco...", {140, 255, 170});
         runFinishApply(layout, std::nullopt);
         return;
     }
 
     auto cfg = AIConfig::loadFromSettings();
     if (cfg.apiKey.empty()) {
-        setStatus("Missing API Key! Tap 'API Config' or turn off Cloud AI.", {190, 40, 50});
+        setStatus("Missing API Key! Tap 'API Config' or turn off Cloud AI.", {255, 135, 125});
         return;
     }
 
     m_isBuilding = true;
     if (m_buildBtn) m_buildBtn->setEnabled(false);
-    setStatus(fmt::format("Asking {} AI ({})...", cfg.provider, cfg.model), {150, 105, 0});
+    setStatus(fmt::format("Asking {} AI ({})...", cfg.provider, cfg.model), {255, 230, 130});
 
     Ref<DesignPanel> selfRef = this;
     m_aiClient.requestDecoPlan(cfg, layout, m_options, [selfRef, layout](std::optional<AIDecoPlan> plan, std::string err) {
         if (!selfRef || !selfRef->getParent()) return;
         if (!plan) {
-            selfRef->setStatus(fmt::format("AI error ({}) -> Using local fallback!", err), {170, 90, 0});
+            selfRef->setStatus(fmt::format("AI error ({}) -> Using local fallback!", err), {255, 190, 90});
             Notification::create("Cloud AI failed, applied local deco fallback", NotificationIcon::Warning)->show();
         }
         selfRef->runFinishApply(layout, plan);
