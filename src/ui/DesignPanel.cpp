@@ -259,27 +259,27 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     float row3Y = m_size.height - 176.f;
 
     createCheckboxRow(
-        m_mainLayer, menu, {col1X, row1Y},
+        this, menu, {col1X, row1Y},
         "Selected Only", m_options.selectedOnly,
         this, menu_selector(DesignPanel::onToggleSelected)
     );
     createCheckboxRow(
-        m_mainLayer, menu, {col2X, row1Y},
+        this, menu, {col2X, row1Y},
         "Cloud AI (Gemini/GPT)", m_options.useCloudAI,
         this, menu_selector(DesignPanel::onToggleCloudAI)
     );
     createCheckboxRow(
-        m_mainLayer, menu, {col1X, row2Y},
+        this, menu, {col1X, row2Y},
         "Add Glow & Halos", m_options.addGlow,
         this, menu_selector(DesignPanel::onToggleGlow)
     );
     createCheckboxRow(
-        m_mainLayer, menu, {col2X, row2Y},
+        this, menu, {col2X, row2Y},
         "Add Air / BG Deco", m_options.addAirDeco,
         this, menu_selector(DesignPanel::onToggleAir)
     );
     createCheckboxRow(
-        m_mainLayer, menu, {col1X, row3Y},
+        this, menu, {col1X, row3Y},
         "Color/Pulse Triggers", m_options.addTriggers,
         this, menu_selector(DesignPanel::onToggleTriggers)
     );
