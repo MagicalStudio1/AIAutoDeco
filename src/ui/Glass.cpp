@@ -21,10 +21,10 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     return holder;
 }
 
-void styleBg(Popup* popup) {
-    if (!popup || !popup->m_bgSprite) return;
-    popup->m_bgSprite->setColor(INK);
-    popup->m_bgSprite->setOpacity(228);
+void styleBg(CCScale9Sprite* bg) {
+    if (!bg) return;
+    bg->setColor(INK);
+    bg->setOpacity(228);
 }
 
 CCNode* toggleSprite(bool on) {

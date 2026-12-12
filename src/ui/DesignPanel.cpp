@@ -74,7 +74,7 @@ APIConfigPopup* APIConfigPopup::create() {
 
 bool APIConfigPopup::init() {
     if (!Popup::init(360.f, 235.f, "square02_001.png")) return false;
-    glass::styleBg(this);
+    glass::styleBg(m_bgSprite);
     this->setTitle("Cloud AI API Config", "bigFont.fnt", 0.7f);
 
     m_cfg = AIConfig::loadFromSettings();

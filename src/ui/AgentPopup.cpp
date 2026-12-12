@@ -21,7 +21,7 @@ AgentPopup* AgentPopup::create(EditorUI* editorUI) {
 
 bool AgentPopup::init(EditorUI* editorUI) {
     if (!Popup::init(440.f, 290.f, "square02_001.png")) return false;
-    glass::styleBg(this);
+    glass::styleBg(m_bgSprite);
     m_editorUI = editorUI;
 
     float cx = m_size.width * 0.5f;

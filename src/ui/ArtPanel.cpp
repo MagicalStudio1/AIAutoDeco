@@ -221,7 +221,7 @@ HistoryPopup* HistoryPopup::create(EditorUI* editorUI) {
 
 bool HistoryPopup::init(EditorUI* editorUI) {
     if (!Popup::init(380.f, 270.f, "square02_001.png")) return false;
-    glass::styleBg(this);
+    glass::styleBg(m_bgSprite);
     m_editorUI = editorUI;
     this->setTitle("History", "bigFont.fnt", 0.7f);
     this->rebuild();

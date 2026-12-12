@@ -256,7 +256,7 @@ DrawPopup* DrawPopup::create(EditorUI* editorUI) {
 
 bool DrawPopup::init(EditorUI* editorUI) {
     if (!Popup::init(440.f, 290.f, "square02_001.png")) return false;
-    glass::styleBg(this);
+    glass::styleBg(m_bgSprite);
     m_editorUI = editorUI;
 
     m_canvas = CanvasNode::create({280.f, 210.f});
@@ -459,7 +459,7 @@ AIPromptPopup* AIPromptPopup::create(std::vector<uint8_t> refBytes, Done done) {
 
 bool AIPromptPopup::init(std::vector<uint8_t> refBytes, Done done) {
     if (!Popup::init(340.f, 170.f, "square02_001.png")) return false;
-    glass::styleBg(this);
+    glass::styleBg(m_bgSprite);
     m_ref = std::move(refBytes);
     m_done = std::move(done);
     this->setTitle("Import AI", "bigFont.fnt", 0.7f);
