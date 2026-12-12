@@ -40,13 +40,9 @@ std::string shiftObjectString(std::string const& objects, float dx, float dy) {
     return out;
 }
 
-size_t placeObjectsAtView(EditorUI* ui, std::string const& relativeObjects, bool selectAfter) {
+size_t createObjectsAbsolute(EditorUI* ui, std::string const& str, bool selectAfter) {
     auto* lel = ui ? ui->m_editorLayer : LevelEditorLayer::get();
-    if (!lel || !lel->m_objectLayer || relativeObjects.empty()) return 0;
-
-    auto win = CCDirector::get()->getWinSize();
-    auto center = lel->m_objectLayer->convertToNodeSpace({win.width * 0.5f, win.height * 0.5f});
-    auto str = shiftObjectString(relativeObjects, center.x, std::max(center.y, 60.f));
+    if (!lel || str.empty()) return 0;
 
     auto* created = lel->createObjectsFromString(str, true, true);
     if (!created || created->count() == 0) return 0;
@@ -61,6 +57,15 @@ size_t placeObjectsAtView(EditorUI* ui, std::string const& relativeObjects, bool
         ui->updateButtons();
     }
     return created->count();
+}
+
+size_t placeObjectsAtView(EditorUI* ui, std::string const& relativeObjects, bool selectAfter) {
+    auto* lel = ui ? ui->m_editorLayer : LevelEditorLayer::get();
+    if (!lel || !lel->m_objectLayer || relativeObjects.empty()) return 0;
+
+    auto win = CCDirector::get()->getWinSize();
+    auto center = lel->m_objectLayer->convertToNodeSpace({win.width * 0.5f, win.height * 0.5f});
+    return createObjectsAbsolute(ui, shiftObjectString(relativeObjects, center.x, std::max(center.y, 60.f)), selectAfter);
 }
 
 std::vector<HistoryEntry> loadHistory() {

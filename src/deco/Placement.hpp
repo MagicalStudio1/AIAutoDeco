@@ -13,6 +13,9 @@ std::string shiftObjectString(std::string const& objects, float dx, float dy);
 /// registers one Undo entry and recolors them. Returns the number of objects created (0 = failure).
 size_t placeObjectsAtView(EditorUI* ui, std::string const& relativeObjects, bool selectAfter = true);
 
+/// Creates objects at absolute positions (+Undo, recolor). Returns count (0 = failure).
+size_t createObjectsAbsolute(EditorUI* ui, std::string const& objects, bool selectAfter = true);
+
 struct HistoryEntry {
     std::string label;
     size_t count = 0;

@@ -8,6 +8,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace autodeco {
 
@@ -30,6 +31,19 @@ public:
         AnalyzedLayout const& layout,
         DecoOptions const& options,
         Callback cb
+    );
+
+    using GridCallback = std::function<void(std::vector<int> keys, int cols, int rows, std::string errorMsg)>;
+
+    /// Asks the model to draw `prompt` as a cols x rows pixel-art grid (packed RGB, -1 = transparent).
+    /// `refImage` is an optional PNG/JPG file (raw bytes) used as visual reference.
+    void requestObjectGrid(
+        AIConfig const& cfg,
+        std::string const& prompt,
+        std::vector<uint8_t> const& refImage,
+        int cols,
+        int rows,
+        GridCallback cb
     );
 
     void cancel() {

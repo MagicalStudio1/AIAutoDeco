@@ -2,6 +2,7 @@
 
 #include <Geode/Geode.hpp>
 #include <string>
+#include <vector>
 
 namespace autodeco {
 
@@ -18,6 +19,17 @@ struct PixelArtResult {
     size_t objectCount = 0;
     std::string objectString;
 };
+
+struct RectCell { int x, y, w, h, key; };
+
+/// Greedy merge of equal-colored neighbours (key -1 = empty).
+std::vector<RectCell> mergeRects(std::vector<int> const& key, int cols, int rows);
+
+/// Builds objects from a packed-RGB grid, centered on (cx, cy).
+PixelArtResult buildFromKeys(
+    std::vector<int> const& key, int cols, int rows,
+    float artWidth, int baseChannel, float cx, float cy
+);
 
 /// Pastes an image into the level as flat colored squares (object 211), merging equal-colored
 /// neighbours into rectangles. (centerX, centerY) is the art's world center.

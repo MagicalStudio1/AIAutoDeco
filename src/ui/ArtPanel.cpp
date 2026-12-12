@@ -1,5 +1,6 @@
 #include "ArtPanel.hpp"
 #include "../deco/Placement.hpp"
+#include "DrawPopup.hpp"
 #include <Geode/ui/Notification.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <fmt/format.h>
@@ -69,9 +70,9 @@ bool ArtPanel::init(EditorUI* editorUI) {
     info->setPosition({cx, m_size.height - 62.f});
     this->addChild(info);
 
-    auto* chooseSpr = ButtonSprite::create("Import Image", 170, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
+    auto* chooseSpr = ButtonSprite::create("Import Image", 150, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
     auto* chooseBtn = CCMenuItemSpriteExtra::create(chooseSpr, this, menu_selector(ArtPanel::onChoose));
-    chooseBtn->setPosition({cx, m_size.height - 105.f});
+    chooseBtn->setPosition({cx - 100.f, m_size.height - 105.f});
     menu->addChild(chooseBtn);
 
     auto makeCycle = [&](std::string const& text, float x, SEL_MenuHandler cb, CCLabelBMFont*& labelOut) {
@@ -90,6 +91,11 @@ bool ArtPanel::init(EditorUI* editorUI) {
     m_statusLabel->setColor({180, 235, 255});
     m_statusLabel->setPosition({cx, 72.f});
     this->addChild(m_statusLabel);
+
+    auto* drawSpr = ButtonSprite::create("Draw / AI", 100, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
+    auto* drawBtn = CCMenuItemSpriteExtra::create(drawSpr, this, menu_selector(ArtPanel::onDraw));
+    drawBtn->setPosition({cx + 100.f, m_size.height - 105.f});
+    menu->addChild(drawBtn);
 
     auto* histSpr = ButtonSprite::create("History", 70, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
     auto* histBtn = CCMenuItemSpriteExtra::create(histSpr, this, menu_selector(ArtPanel::onHistory));
@@ -155,6 +161,10 @@ void ArtPanel::onCycleDetail(CCObject*) {
 void ArtPanel::onCycleSize(CCObject*) {
     m_opt.artWidth = static_cast<float>(nextOf(SIZES, static_cast<int>(m_opt.artWidth)));
     if (m_sizeLabel) m_sizeLabel->setString(fmt::format("Size: {}", sizeName(static_cast<int>(m_opt.artWidth))).c_str());
+}
+
+void ArtPanel::onDraw(CCObject*) {
+    if (auto* pop = DrawPopup::create(m_editorUI)) pop->show();
 }
 
 void ArtPanel::onHistory(CCObject*) {

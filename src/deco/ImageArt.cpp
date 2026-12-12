@@ -73,12 +73,12 @@ PixelArtResult buildPixelArt(CCImage* img, PixelArtOptions const& opt, float cx,
         }
     }
 
-    // 2. Greedy rectangle merge of equal colors
-    ObjectStringBuilder builder;
-    std::vector<bool> used(key.size(), false);
-    float cp = opt.artWidth / static_cast<float>(cols);
-    int solidId = ObjectCatalog::get().solidFillBlock;
+    return buildFromKeys(key, cols, rows, opt.artWidth, opt.baseChannel, cx, cy);
+}
 
+std::vector<RectCell> mergeRects(std::vector<int> const& key, int cols, int rows) {
+    std::vector<RectCell> out;
+    std::vector<bool> used(key.size(), false);
     for (int y = 0; y < rows; ++y) {
         for (int x = 0; x < cols; ++x) {
             size_t i = static_cast<size_t>(y) * cols + x;
@@ -100,22 +100,35 @@ PixelArtResult buildPixelArt(CCImage* img, PixelArtOptions const& opt, float cx,
             for (int dy = 0; dy < h; ++dy)
                 for (int dx = 0; dx < w; ++dx)
                     used[static_cast<size_t>(y + dy) * cols + x + dx] = true;
-
-            float px = cx + (x + w * 0.5f - cols * 0.5f) * cp;
-            float py = cy + (rows * 0.5f - (y + h * 0.5f)) * cp;
-
-            builder.addObject({
-                .id = solidId,
-                .x = px,
-                .y = py,
-                .scaleX = (w * cp + 0.3f) / 30.f,
-                .scaleY = (h * cp + 0.3f) / 30.f,
-                .color1 = opt.baseChannel,
-                .zLayer = 3,
-                .noTouch = true,
-                .hsv = hsvForRgb((k >> 16) & 255, (k >> 8) & 255, k & 255)
-            });
+            out.push_back({x, y, w, h, k});
         }
+    }
+    return out;
+}
+
+PixelArtResult buildFromKeys(
+    std::vector<int> const& key, int cols, int rows,
+    float artWidth, int baseChannel, float cx, float cy
+) {
+    PixelArtResult res;
+    ObjectStringBuilder builder;
+    float cp = artWidth / static_cast<float>(cols);
+    int solidId = ObjectCatalog::get().solidFillBlock;
+
+    for (auto const& r : mergeRects(key, cols, rows)) {
+        float px = cx + (r.x + r.w * 0.5f - cols * 0.5f) * cp;
+        float py = cy + (rows * 0.5f - (r.y + r.h * 0.5f)) * cp;
+        builder.addObject({
+            .id = solidId,
+            .x = px,
+            .y = py,
+            .scaleX = (r.w * cp + 0.3f) / 30.f,
+            .scaleY = (r.h * cp + 0.3f) / 30.f,
+            .color1 = baseChannel,
+            .zLayer = 3,
+            .noTouch = true,
+            .hsv = hsvForRgb((r.key >> 16) & 255, (r.key >> 8) & 255, r.key & 255)
+        });
     }
 
     res.objectCount = builder.count();
@@ -124,10 +137,9 @@ PixelArtResult buildPixelArt(CCImage* img, PixelArtOptions const& opt, float cx,
         return res;
     }
     if (res.objectCount > 60000) {
-        res.error = fmt::format("Qua nhieu object ({}). Giam Width hoac Detail!", res.objectCount);
+        res.error = fmt::format("Qua nhieu object ({}). Giam Res hoac Detail!", res.objectCount);
         return res;
     }
-
     res.objectString = builder.str();
     res.ok = true;
     return res;

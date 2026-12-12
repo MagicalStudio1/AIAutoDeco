@@ -1,5 +1,6 @@
 #include "AIClient.hpp"
 #include <algorithm>
+#include <Geode/utils/base64.hpp>
 #include <fmt/format.h>
 #include <matjson.hpp>
 
@@ -255,6 +256,196 @@ void AIClient::requestDecoPlan(
             }
 
             cb(std::move(plan), "");
+        }
+    );
+}
+
+namespace {
+bool parseHexColor(std::string const& s, int& out) {
+    if (s.size() < 7 || s[0] != '#') return false;
+    char* end = nullptr;
+    long v = std::strtol(s.c_str() + 1, &end, 16);
+    if (end == s.c_str() + 1) return false;
+    out = static_cast<int>(v & 0xFFFFFF);
+    return true;
+}
+
+bool parseGridJson(std::string const& raw, std::vector<int>& keys, int& cols, int& rows) {
+    auto parsed = matjson::parse(stripCodeFences(raw));
+    if (!parsed) return false;
+    matjson::Value root = parsed.unwrap();
+    if (!root.isObject()) return false;
+
+    std::vector<int> palette;
+    if (auto arr = root["palette"].asArray()) {
+        for (auto const& c : arr.unwrap()) {
+            int col = 0;
+            palette.push_back(parseHexColor(c.asString().unwrapOr(""), col) ? col : 0x808080);
+        }
+    }
+    auto rowsArr = root["rows"].asArray();
+    if (!rowsArr || rowsArr.unwrap().empty() || palette.empty()) return false;
+
+    std::vector<std::string> lines;
+    size_t maxLen = 0;
+    for (auto const& r : rowsArr.unwrap()) {
+        lines.push_back(r.asString().unwrapOr(""));
+        maxLen = std::max(maxLen, lines.back().size());
+    }
+    if (maxLen == 0) return false;
+
+    cols = static_cast<int>(maxLen);
+    rows = static_cast<int>(lines.size());
+    keys.assign(static_cast<size_t>(cols) * rows, -1);
+    for (int y = 0; y < rows; ++y) {
+        for (size_t x = 0; x < lines[y].size(); ++x) {
+            char ch = lines[y][x];
+            int idx = -1;
+            if (ch >= '0' && ch <= '9') idx = ch - '0';
+            else if (ch >= 'a' && ch <= 'z') idx = 10 + (ch - 'a');
+            else if (ch >= 'A' && ch <= 'Z') idx = 10 + (ch - 'A');
+            if (idx >= 0 && idx < static_cast<int>(palette.size())) {
+                keys[static_cast<size_t>(y) * cols + x] = palette[idx];
+            }
+        }
+    }
+    return true;
+}
+} // namespace
+
+void AIClient::requestObjectGrid(
+    AIConfig const& cfg,
+    std::string const& prompt,
+    std::vector<uint8_t> const& refImage,
+    int cols,
+    int rows,
+    GridCallback cb
+) {
+    if (cfg.apiKey.empty()) {
+        cb({}, 0, 0, "Chua nhap API Key! Mo Design > API Config.");
+        return;
+    }
+
+    std::string sys = fmt::format(
+        "You are a pixel-art generator for Geometry Dash level decoration. Draw the requested object as pixel art "
+        "on a {}x{} grid (width x height). Respond ONLY with valid JSON, no markdown: "
+        "{{\"palette\":[\"#RRGGBB\", ...up to 16 colors],\"rows\":[exactly {} strings, each exactly {} characters]}}. "
+        "Each character is a palette index in base-36 ('0'-'9' then 'a'-'z') or '.' for transparent. "
+        "Use clean readable shapes, a dark outline, simple shading and fill the grid well. "
+        "If a reference image is attached, follow its shapes and colors closely.",
+        cols, rows, rows, cols
+    );
+    std::string user = fmt::format("Object: {}", prompt.empty() ? "something cool" : prompt);
+
+    bool hasImg = !refImage.empty() && refImage.size() < 1500000;
+    std::string mime = (hasImg && refImage.size() > 3 && refImage[0] == 0x89 && refImage[1] == 'P') ? "image/png" : "image/jpeg";
+    std::string b64 = hasImg ? utils::base64::encode(std::span<uint8_t const>(refImage.data(), refImage.size()), utils::base64::Base64Variant::Normal) : "";
+
+    web::WebRequest req;
+    req.timeout(asp::Duration::fromSecs(60));
+    req.header("Content-Type", "application/json");
+
+    std::string url;
+    bool isGemini = (cfg.provider == "Gemini");
+
+    if (isGemini) {
+        std::string model = cfg.model.empty() ? "gemini-2.5-flash" : cfg.model;
+        url = fmt::format("https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent", model);
+        req.header("x-goog-api-key", cfg.apiKey);
+
+        matjson::Value body = matjson::Value::object();
+        matjson::Value sysPart = matjson::Value::object();
+        sysPart["text"] = sys;
+        matjson::Value sysInst = matjson::Value::object();
+        sysInst["parts"] = std::vector<matjson::Value>{sysPart};
+        body["systemInstruction"] = sysInst;
+
+        std::vector<matjson::Value> parts;
+        matjson::Value textPart = matjson::Value::object();
+        textPart["text"] = user;
+        parts.push_back(textPart);
+        if (hasImg) {
+            matjson::Value inl = matjson::Value::object();
+            inl["mimeType"] = mime;
+            inl["data"] = b64;
+            matjson::Value imgPart = matjson::Value::object();
+            imgPart["inlineData"] = inl;
+            parts.push_back(imgPart);
+        }
+        matjson::Value userContent = matjson::Value::object();
+        userContent["role"] = "user";
+        userContent["parts"] = parts;
+        body["contents"] = std::vector<matjson::Value>{userContent};
+
+        matjson::Value genCfg = matjson::Value::object();
+        genCfg["responseMimeType"] = "application/json";
+        genCfg["temperature"] = 0.6;
+        body["generationConfig"] = genCfg;
+        req.bodyJSON(body);
+    } else {
+        url = (cfg.provider == "Custom" && !cfg.customEndpoint.empty())
+            ? cfg.customEndpoint
+            : "https://api.openai.com/v1/chat/completions";
+        req.header("Authorization", fmt::format("Bearer {}", cfg.apiKey));
+
+        matjson::Value body = matjson::Value::object();
+        body["model"] = cfg.model.empty() ? "gpt-4o-mini" : cfg.model;
+        body["temperature"] = 0.6;
+
+        matjson::Value sysMsg = matjson::Value::object();
+        sysMsg["role"] = "system";
+        sysMsg["content"] = sys;
+
+        matjson::Value usrMsg = matjson::Value::object();
+        usrMsg["role"] = "user";
+        if (hasImg) {
+            matjson::Value t = matjson::Value::object();
+            t["type"] = "text";
+            t["text"] = user;
+            matjson::Value u = matjson::Value::object();
+            u["url"] = fmt::format("data:{};base64,{}", mime, b64);
+            matjson::Value i = matjson::Value::object();
+            i["type"] = "image_url";
+            i["image_url"] = u;
+            usrMsg["content"] = std::vector<matjson::Value>{t, i};
+        } else {
+            usrMsg["content"] = user;
+        }
+        body["messages"] = std::vector<matjson::Value>{sysMsg, usrMsg};
+        req.bodyJSON(body);
+    }
+
+    m_holder.spawn(
+        "autodeco-ai-grid",
+        req.post(url),
+        [cb = std::move(cb), isGemini](web::WebResponse resp) mutable {
+            if (!resp.ok()) {
+                std::string bodyStr = resp.string().unwrapOr("");
+                cb({}, 0, 0, fmt::format("API loi HTTP {} ({})", resp.code(),
+                    bodyStr.empty() ? std::string(resp.errorMessage()) : bodyStr.substr(0, 120)));
+                return;
+            }
+            auto jsonRes = resp.json();
+            if (!jsonRes) { cb({}, 0, 0, "Phan hoi API khong phai JSON hop le."); return; }
+
+            matjson::Value root = jsonRes.unwrap();
+            std::string text;
+            if (isGemini) {
+                auto cands = root["candidates"].asArray();
+                if (cands && !cands.unwrap().empty()) {
+                    auto parts = cands.unwrap()[0]["content"]["parts"].asArray();
+                    if (parts && !parts.unwrap().empty()) text = parts.unwrap()[0]["text"].asString().unwrapOr("");
+                }
+            } else {
+                auto choices = root["choices"].asArray();
+                if (choices && !choices.unwrap().empty()) text = choices.unwrap()[0]["message"]["content"].asString().unwrapOr("");
+            }
+            if (text.empty()) { cb({}, 0, 0, "AI tra ve noi dung rong."); return; }
+
+            std::vector<int> keys;
+            int c = 0, r = 0;
+            if (!parseGridJson(text, keys, c, r)) { cb({}, 0, 0, "Khong doc duoc hinh pixel tu AI."); return; }
+            cb(std::move(keys), c, r, "");
         }
     );
 }
