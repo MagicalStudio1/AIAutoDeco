@@ -11,9 +11,16 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     holder->setAnchorPoint({0.5f, 0.5f});
     holder->ignoreAnchorPointForPosition(false);
 
-    auto* bg = CCScale9Sprite::create("square02_001.png");
-    bg->setContentSize({w * 2.f, h * 2.f});
-    bg->setScale(0.5f);
+    // Liquid-glass 9-slice texture shipped in resources/ (big and small variants)
+    bool small = std::min(w, h) < 60.f;
+    char const* file = small ? "antigravity.autodeco-ai/glass_s.png" : "antigravity.autodeco-ai/glass.png";
+    float size = small ? 48.f : 128.f;
+    float cap = small ? 14.f : 34.f;
+    auto* bg = CCScale9Sprite::create(file, CCRect{0, 0, size, size}, CCRect{cap, cap, size - 2 * cap, size - 2 * cap});
+    if (!bg) {
+        bg = CCScale9Sprite::create("square02_001.png");
+    }
+    bg->setContentSize({w, h});
     bg->setColor(color);
     bg->setOpacity(opacity);
     bg->setPosition({w * 0.5f, h * 0.5f});
@@ -23,13 +30,13 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
 
 void styleBg(CCNodeRGBA* bg) {
     if (!bg) return;
-    bg->setColor({238, 242, 252});
-    bg->setOpacity(226);
+    bg->setColor({240, 244, 255});
+    bg->setOpacity(232);
 }
 
 CCNode* toggleSprite(bool on) {
     constexpr float W = 46.f, H = 26.f;
-    auto* holder = rounded(W, H, on ? ACCENT : ccColor3B{160, 168, 190}, 255);
+    auto* holder = rounded(W, H, on ? ACCENT : ccColor3B{150, 160, 186}, 235);
     auto* knob = rounded(18.f, 18.f, {255, 255, 255}, 255);
     knob->setPosition({on ? W - 12.f : 12.f, H * 0.5f});
     holder->addChild(knob);
