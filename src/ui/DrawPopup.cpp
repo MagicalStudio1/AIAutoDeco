@@ -7,6 +7,8 @@
 #include <cmath>
 #include <fmt/format.h>
 
+#include "Glass.hpp"
+
 using namespace geode::prelude;
 
 namespace autodeco {
@@ -253,7 +255,8 @@ DrawPopup* DrawPopup::create(EditorUI* editorUI) {
 }
 
 bool DrawPopup::init(EditorUI* editorUI) {
-    if (!Popup::init(440.f, 290.f)) return false;
+    if (!Popup::init(440.f, 290.f, "square02_001.png")) return false;
+    glass::styleBg(this);
     m_editorUI = editorUI;
 
     m_canvas = CanvasNode::create({280.f, 210.f});
@@ -274,7 +277,7 @@ bool DrawPopup::init(EditorUI* editorUI) {
 
     float rx = 367.f;
     auto addBtn = [&](char const* text, float y, SEL_MenuHandler cb, int tag = 0, float w = 104.f, float x = 367.f, char const* bg = "GJ_button_04.png") {
-        auto* spr = ButtonSprite::create(text, w, true, "bigFont.fnt", bg, 24.f, 0.4f);
+        auto* spr = glass::GlassButton::create(text, w, true, "bigFont.fnt", bg, 24.f, 0.4f);
         auto* b = CCMenuItemSpriteExtra::create(spr, this, cb);
         b->setTag(tag);
         b->setPosition({x, y});
@@ -315,7 +318,7 @@ bool DrawPopup::init(EditorUI* editorUI) {
     m_refLabel = ref->m_label;
     addBtn("Import AI", 70.f, menu_selector(DrawPopup::onAI), 0, 104.f, 367.f, "GJ_button_02.png");
 
-    auto* buildSpr = ButtonSprite::create("Build", "goldFont.fnt", "GJ_button_01.png", 0.8f);
+    auto* buildSpr = glass::GlassButton::create("Build", "goldFont.fnt", "GJ_button_01.png", 0.8f);
     auto* buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(DrawPopup::onBuild));
     buildBtn->setPosition({rx, 36.f});
     menu->addChild(buildBtn);
@@ -455,10 +458,11 @@ AIPromptPopup* AIPromptPopup::create(std::vector<uint8_t> refBytes, Done done) {
 }
 
 bool AIPromptPopup::init(std::vector<uint8_t> refBytes, Done done) {
-    if (!Popup::init(340.f, 170.f, "GJ_square02.png")) return false;
+    if (!Popup::init(340.f, 170.f, "square02_001.png")) return false;
+    glass::styleBg(this);
     m_ref = std::move(refBytes);
     m_done = std::move(done);
-    this->setTitle("Import AI");
+    this->setTitle("Import AI", "bigFont.fnt", 0.7f);
 
     m_input = TextInput::create(290.f, "Object? e.g. gold coin, pixel tree...", "chatFont.fnt");
     m_input->setPosition({m_size.width * 0.5f, m_size.height - 62.f});
@@ -473,7 +477,7 @@ bool AIPromptPopup::init(std::vector<uint8_t> refBytes, Done done) {
     auto* menu = CCMenu::create();
     menu->setPosition({0.f, 0.f});
     m_mainLayer->addChild(menu);
-    auto* spr = ButtonSprite::create("Generate", "goldFont.fnt", "GJ_button_01.png", 0.8f);
+    auto* spr = glass::GlassButton::create("Generate", "goldFont.fnt", "GJ_button_01.png", 0.8f);
     auto* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(AIPromptPopup::onGenerate));
     btn->setPosition({m_size.width * 0.5f, 32.f});
     menu->addChild(btn);

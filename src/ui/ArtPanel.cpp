@@ -5,6 +5,8 @@
 #include <Geode/ui/Popup.hpp>
 #include <fmt/format.h>
 
+#include "Glass.hpp"
+
 using namespace geode::prelude;
 
 namespace autodeco {
@@ -70,13 +72,13 @@ bool ArtPanel::init(EditorUI* editorUI) {
     info->setPosition({cx, m_size.height - 62.f});
     this->addChild(info);
 
-    auto* chooseSpr = ButtonSprite::create("Import Image", 150, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
+    auto* chooseSpr = glass::GlassButton::create("Import Image", 150, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
     auto* chooseBtn = CCMenuItemSpriteExtra::create(chooseSpr, this, menu_selector(ArtPanel::onChoose));
     chooseBtn->setPosition({cx - 100.f, m_size.height - 105.f});
     menu->addChild(chooseBtn);
 
     auto makeCycle = [&](std::string const& text, float x, SEL_MenuHandler cb, CCLabelBMFont*& labelOut) {
-        auto* spr = ButtonSprite::create(text.c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.4f);
+        auto* spr = glass::GlassButton::create(text.c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.4f);
         auto* btn = CCMenuItemSpriteExtra::create(spr, this, cb);
         btn->setPosition({x, m_size.height - 155.f});
         menu->addChild(btn);
@@ -92,17 +94,17 @@ bool ArtPanel::init(EditorUI* editorUI) {
     m_statusLabel->setPosition({cx, 72.f});
     this->addChild(m_statusLabel);
 
-    auto* drawSpr = ButtonSprite::create("Draw / AI", 100, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
+    auto* drawSpr = glass::GlassButton::create("Draw / AI", 100, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
     auto* drawBtn = CCMenuItemSpriteExtra::create(drawSpr, this, menu_selector(ArtPanel::onDraw));
     drawBtn->setPosition({cx + 100.f, m_size.height - 105.f});
     menu->addChild(drawBtn);
 
-    auto* histSpr = ButtonSprite::create("History", 70, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
+    auto* histSpr = glass::GlassButton::create("History", 70, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
     auto* histBtn = CCMenuItemSpriteExtra::create(histSpr, this, menu_selector(ArtPanel::onHistory));
     histBtn->setPosition({60.f, 30.f});
     menu->addChild(histBtn);
 
-    auto* pasteSpr = ButtonSprite::create("Paste!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
+    auto* pasteSpr = glass::GlassButton::create("Paste!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
     auto* pasteBtn = CCMenuItemSpriteExtra::create(pasteSpr, this, menu_selector(ArtPanel::onPaste));
     pasteBtn->setPosition({cx, 30.f});
     menu->addChild(pasteBtn);
@@ -218,9 +220,10 @@ HistoryPopup* HistoryPopup::create(EditorUI* editorUI) {
 }
 
 bool HistoryPopup::init(EditorUI* editorUI) {
-    if (!Popup::init(380.f, 270.f, "GJ_square02.png")) return false;
+    if (!Popup::init(380.f, 270.f, "square02_001.png")) return false;
+    glass::styleBg(this);
     m_editorUI = editorUI;
-    this->setTitle("History");
+    this->setTitle("History", "bigFont.fnt", 0.7f);
     this->rebuild();
     return true;
 }
@@ -252,13 +255,13 @@ void HistoryPopup::rebuild() {
         lbl->setPosition({22.f, y});
         m_list->addChild(lbl);
 
-        auto* pSpr = ButtonSprite::create("Paste", 46, true, "bigFont.fnt", "GJ_button_01.png", 20.f, 0.4f);
+        auto* pSpr = glass::GlassButton::create("Paste", 46, true, "bigFont.fnt", "GJ_button_01.png", 20.f, 0.4f);
         auto* pBtn = CCMenuItemSpriteExtra::create(pSpr, this, menu_selector(HistoryPopup::onPaste));
         pBtn->setTag(static_cast<int>(i));
         pBtn->setPosition({m_size.width - 70.f, y});
         menu->addChild(pBtn);
 
-        auto* dSpr = ButtonSprite::create("X", 22, true, "bigFont.fnt", "GJ_button_06.png", 20.f, 0.4f);
+        auto* dSpr = glass::GlassButton::create("X", 22, true, "bigFont.fnt", "GJ_button_06.png", 20.f, 0.4f);
         auto* dBtn = CCMenuItemSpriteExtra::create(dSpr, this, menu_selector(HistoryPopup::onDelete));
         dBtn->setTag(static_cast<int>(i));
         dBtn->setPosition({m_size.width - 28.f, y});

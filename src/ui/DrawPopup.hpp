@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../ai/AIClient.hpp"
+#include "Glass.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
@@ -85,7 +86,7 @@ protected:
 
     EditorUI* m_editorUI = nullptr;
     CanvasNode* m_canvas = nullptr;
-    ButtonSprite* m_toolSprites[3] = {nullptr, nullptr, nullptr};
+    glass::GlassButton* m_toolSprites[3] = {nullptr, nullptr, nullptr};
     cocos2d::CCSprite* m_swatch = nullptr;
     cocos2d::CCLabelBMFont* m_thickLabel = nullptr;
     cocos2d::CCLabelBMFont* m_refLabel = nullptr;

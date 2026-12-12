@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Glass.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
 
@@ -14,13 +15,12 @@ public:
 
 protected:
     bool init(EditorUI* editorUI);
-    void onTab(cocos2d::CCObject*);
     void selectTab(int index);
 
     EditorUI* m_editorUI = nullptr;
     int m_tab = -1;
     cocos2d::CCNode* m_panels[3] = {nullptr, nullptr, nullptr};
-    ButtonSprite* m_tabSprites[3] = {nullptr, nullptr, nullptr};
+    glass::SegmentedTabs* m_tabs = nullptr;
 };
 
 } // namespace autodeco

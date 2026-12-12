@@ -6,6 +6,8 @@
 #include <cmath>
 #include <fmt/format.h>
 
+#include "Glass.hpp"
+
 using namespace geode::prelude;
 
 namespace autodeco {
@@ -140,16 +142,10 @@ bool EffectsPanel::init(EditorUI* editorUI) {
     menu->setContentSize(m_size);
     this->addChild(menu, 5);
 
-    char const* names[4] = {"Pulse", "Move/Rot", "3D Depth", "Animate"};
     float cx = m_size.width * 0.5f;
-    for (int i = 0; i < 4; ++i) {
-        auto* spr = ButtonSprite::create(names[i], 92, true, "bigFont.fnt", "GJ_button_04.png", 24.f, 0.4f);
-        auto* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(EffectsPanel::onSubTab));
-        btn->setTag(i);
-        btn->setPosition({cx + (static_cast<float>(i) - 1.5f) * 100.f, m_size.height - 58.f});
-        menu->addChild(btn);
-        m_subSprites[i] = spr;
-    }
+    m_subTabs = glass::SegmentedTabs::create({"Pulse", "Move/Rot", "3D Depth", "Animate"}, 98.f, 28.f, [this](int i) { this->selectSubTab(i); });
+    m_subTabs->setPosition({cx, m_size.height - 62.f});
+    this->addChild(m_subTabs, 6);
 
     m_selLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_selLabel->setScale(0.72f);
@@ -162,7 +158,7 @@ bool EffectsPanel::init(EditorUI* editorUI) {
     m_statusLabel->setPosition({cx, 72.f});
     this->addChild(m_statusLabel);
 
-    auto* genSpr = ButtonSprite::create("Generate!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
+    auto* genSpr = glass::GlassButton::create("Generate!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
     auto* genBtn = CCMenuItemSpriteExtra::create(genSpr, this, menu_selector(EffectsPanel::onGenerate));
     genBtn->setPosition({cx, 32.f});
     menu->addChild(genBtn);
@@ -186,13 +182,9 @@ void EffectsPanel::refreshSelectionLabel() {
     }
 }
 
-void EffectsPanel::onSubTab(CCObject* sender) {
-    this->selectSubTab(static_cast<CCNode*>(sender)->getTag());
-}
-
 void EffectsPanel::selectSubTab(int index) {
     m_sub = index;
-    for (int i = 0; i < 4; ++i) m_subSprites[i]->updateBGImage(i == index ? "GJ_button_01.png" : "GJ_button_04.png");
+    if (m_subTabs) m_subTabs->select(index);
     this->refreshSelectionLabel();
 
     if (m_content) m_content->removeFromParent();
@@ -247,7 +239,7 @@ void EffectsPanel::selectSubTab(int index) {
         int col = static_cast<int>(i % 3), row = static_cast<int>(i / 3);
         float x = cxm + (static_cast<float>(col) - 1.f) * 122.f;
         float y = m_size.height - 124.f - row * 36.f;
-        auto* spr = ButtonSprite::create(fmt::format("{}: {}", c.name, c.options[c.index]).c_str(), 114, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.38f);
+        auto* spr = glass::GlassButton::create(fmt::format("{}: {}", c.name, c.options[c.index]).c_str(), 114, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.38f);
         auto* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(EffectsPanel::onCycle));
         btn->setTag(static_cast<int>(i));
         btn->setPosition({x, y});

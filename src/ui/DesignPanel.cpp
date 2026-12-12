@@ -5,6 +5,8 @@
 #include <Geode/ui/Notification.hpp>
 #include <fmt/format.h>
 
+#include "Glass.hpp"
+
 using namespace geode::prelude;
 
 namespace autodeco {
@@ -41,15 +43,16 @@ CCMenuItemToggler* createCheckboxRow(
     CCObject* target,
     SEL_MenuHandler callback
 ) {
-    auto* toggler = CCMenuItemToggler::createWithStandardSprites(target, callback, 0.65f);
+    auto* toggler = CCMenuItemToggler::create(glass::toggleSprite(false), glass::toggleSprite(true), target, callback);
     toggler->setPosition(pos);
     toggler->toggle(initialState);
     menu->addChild(toggler);
 
-    auto* lbl = CCLabelBMFont::create(labelText, "bigFont.fnt");
-    lbl->setScale(0.34f);
+    auto* lbl = CCLabelBMFont::create(labelText, "chatFont.fnt");
+    lbl->setScale(0.95f);
+    lbl->setColor({225, 230, 245});
     lbl->setAnchorPoint({0.f, 0.5f});
-    lbl->setPosition({pos.x + 16.f, pos.y});
+    lbl->setPosition({pos.x + 28.f, pos.y + 1.f});
     parent->addChild(lbl);
     return toggler;
 }
@@ -70,8 +73,9 @@ APIConfigPopup* APIConfigPopup::create() {
 }
 
 bool APIConfigPopup::init() {
-    if (!Popup::init(360.f, 235.f, "GJ_square02.png")) return false;
-    this->setTitle("Cloud AI API Config");
+    if (!Popup::init(360.f, 235.f, "square02_001.png")) return false;
+    glass::styleBg(this);
+    this->setTitle("Cloud AI API Config", "bigFont.fnt", 0.7f);
 
     m_cfg = AIConfig::loadFromSettings();
 
@@ -87,7 +91,7 @@ bool APIConfigPopup::init() {
     provTitle->setPosition({28.f, m_size.height - 56.f});
     m_mainLayer->addChild(provTitle);
 
-    auto* provBg = ButtonSprite::create(m_cfg.provider.c_str(), 95, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.45f);
+    auto* provBg = glass::GlassButton::create(m_cfg.provider.c_str(), 95, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.45f);
     auto* provBtn = CCMenuItemSpriteExtra::create(provBg, this, menu_selector(APIConfigPopup::onCycleProvider));
     provBtn->setPosition({170.f, m_size.height - 56.f});
     menu->addChild(provBtn);
@@ -131,7 +135,7 @@ bool APIConfigPopup::init() {
     m_mainLayer->addChild(m_endpointInput);
 
     // Save button
-    auto* saveSpr = ButtonSprite::create("Save Config", "goldFont.fnt", "GJ_button_01.png", 0.8f);
+    auto* saveSpr = glass::GlassButton::create("Save Config", "goldFont.fnt", "GJ_button_01.png", 0.8f);
     auto* saveBtn = CCMenuItemSpriteExtra::create(saveSpr, this, menu_selector(APIConfigPopup::onSave));
     saveBtn->setPosition({m_size.width * 0.5f, 30.f});
     menu->addChild(saveBtn);
@@ -203,9 +207,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     this->addChild(menu);
 
     // ---- Style Selector Card ----
-    auto* cardBg = CCScale9Sprite::create("square02_001.png");
-    cardBg->setOpacity(75);
-    cardBg->setContentSize({396.f, 64.f});
+    auto* cardBg = glass::rounded(396.f, 64.f, {255, 255, 255}, 22);
     cardBg->setPosition({m_size.width * 0.5f, m_size.height - 72.f});
     this->addChild(cardBg);
 
@@ -222,8 +224,8 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     nextBtn->setPosition({m_size.width - 42.f, m_size.height - 72.f});
     menu->addChild(nextBtn);
 
-    m_styleNameLabel = CCLabelBMFont::create("", "goldFont.fnt");
-    m_styleNameLabel->setScale(0.68f);
+    m_styleNameLabel = CCLabelBMFont::create("", "bigFont.fnt");
+    m_styleNameLabel->setScale(0.55f);
     m_styleNameLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 58.f});
     this->addChild(m_styleNameLabel);
 
@@ -285,13 +287,14 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     );
 
     // Density stepper button
-    auto* densTitle = CCLabelBMFont::create("Density:", "bigFont.fnt");
-    densTitle->setScale(0.34f);
+    auto* densTitle = CCLabelBMFont::create("Density:", "chatFont.fnt");
+    densTitle->setScale(0.95f);
+    densTitle->setColor({225, 230, 245});
     densTitle->setAnchorPoint({0.f, 0.5f});
-    densTitle->setPosition({col2X - 10.f, row3Y});
+    densTitle->setPosition({col2X - 16.f, row3Y});
     this->addChild(densTitle);
 
-    auto* densSpr = ButtonSprite::create(
+    auto* densSpr = glass::GlassButton::create(
         StylePresets::densityToKey(m_options.density).c_str(),
         76, true, "bigFont.fnt", "GJ_button_04.png", 22.f, 0.42f
     );
@@ -305,7 +308,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     m_promptInput->setPosition({184.f, m_size.height - 210.f});
     this->addChild(m_promptInput);
 
-    auto* cfgSpr = ButtonSprite::create("API Config", 78, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.36f);
+    auto* cfgSpr = glass::GlassButton::create("API Config", 78, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.36f);
     auto* cfgBtn = CCMenuItemSpriteExtra::create(cfgSpr, this, menu_selector(DesignPanel::onOpenAPIConfig));
     cfgBtn->setPosition({m_size.width - 56.f, m_size.height - 210.f});
     menu->addChild(cfgBtn);
@@ -321,7 +324,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     this->addChild(m_statusLabel);
 
     // ---- Build Button ----
-    auto* buildSpr = ButtonSprite::create("Build Deco!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
+    auto* buildSpr = glass::GlassButton::create("Build Deco!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
     m_buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(DesignPanel::onBuildDeco));
     m_buildBtn->setPosition({m_size.width * 0.5f, 30.f});
     menu->addChild(m_buildBtn);

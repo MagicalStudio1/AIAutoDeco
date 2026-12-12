@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Glass.hpp"
 #include <Geode/Geode.hpp>
 #include <string>
 #include <vector>
@@ -12,7 +13,6 @@ public:
 
 protected:
     bool init(EditorUI* editorUI);
-    void onSubTab(cocos2d::CCObject*);
     void onCycle(cocos2d::CCObject*);
     void onColor(cocos2d::CCObject*);
     void onGenerate(cocos2d::CCObject*);
@@ -37,7 +37,7 @@ protected:
     EditorUI* m_editorUI = nullptr;
     int m_sub = -1;
     cocos2d::CCNode* m_content = nullptr;
-    ButtonSprite* m_subSprites[4] = {nullptr, nullptr, nullptr, nullptr};
+    glass::SegmentedTabs* m_subTabs = nullptr;
     cocos2d::CCLabelBMFont* m_selLabel = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCSprite* m_swatch = nullptr;
