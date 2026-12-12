@@ -29,6 +29,7 @@ public:
         std::optional<AIDecoPlan> const& aiPlan = std::nullopt
     );
 
+    static void setChannel(LevelEditorLayer* lel, int channel, cocos2d::ccColor3B color);
     static void applyPaletteToEditor(LevelEditorLayer* lel, StylePalette const& palette);
 };
 

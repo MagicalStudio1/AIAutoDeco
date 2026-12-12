@@ -59,6 +59,14 @@ int mapColorSlot(int slot) {
 }
 } // namespace
 
+void AutoDecoEngine::setChannel(LevelEditorLayer* lel, int channel, ccColor3B color) {
+    if (!lel || !lel->m_effectManager) return;
+    ColorChannelDef def;
+    def.color = color;
+    setChannelColor(lel->m_effectManager, channel, def);
+    lel->updateLevelColors();
+}
+
 void AutoDecoEngine::applyPaletteToEditor(LevelEditorLayer* lel, StylePalette const& palette) {
     if (!lel || !lel->m_effectManager) return;
     setChannelColor(lel->m_effectManager, CH_PRIMARY, palette.primaryBlock);

@@ -1,6 +1,7 @@
 #include "AutoDecoPopup.hpp"
 #include "../deco/AutoDecoEngine.hpp"
 #include "../deco/LayoutAnalyzer.hpp"
+#include "ImagePopup.hpp"
 #include <Geode/ui/ColorPickPopup.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <fmt/format.h>
@@ -223,17 +224,17 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
 
     m_styleNameLabel = CCLabelBMFont::create("", "goldFont.fnt");
     m_styleNameLabel->setScale(0.68f);
-    m_styleNameLabel->setPosition({m_size.width * 0.5f - 28.f, m_size.height - 58.f});
+    m_styleNameLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 58.f});
     m_mainLayer->addChild(m_styleNameLabel);
 
     m_styleDescLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_styleDescLabel->setScale(0.72f);
     m_styleDescLabel->setColor({215, 225, 240});
-    m_styleDescLabel->setPosition({m_size.width * 0.5f - 28.f, m_size.height - 82.f});
+    m_styleDescLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 82.f});
     m_mainLayer->addChild(m_styleDescLabel);
 
     // Color swatches on right side of card
-    float swX = m_size.width - 118.f;
+    float swX = m_size.width - 152.f;
     float swY = m_size.height - 72.f;
     m_swatchPrimary = makeColorSwatch({255, 255, 255});
     m_swatchOutline = makeColorSwatch({255, 255, 255});
@@ -246,7 +247,7 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
         swatches[i]->setScale(0.55f);
         auto* btn = CCMenuItemSpriteExtra::create(swatches[i], this, menu_selector(AutoDecoPopup::onPickColor));
         btn->setTag(i);
-        btn->setPosition({swX + i * 22.f, swY});
+        btn->setPosition({swX + i * 20.f, swY});
         menu->addChild(btn);
     }
 
@@ -325,8 +326,19 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     m_buildBtn->setPosition({m_size.width * 0.5f, 30.f});
     menu->addChild(m_buildBtn);
 
+    auto* imgSpr = ButtonSprite::create("Image", 60, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
+    auto* imgBtn = CCMenuItemSpriteExtra::create(imgSpr, this, menu_selector(AutoDecoPopup::onOpenImage));
+    imgBtn->setPosition({56.f, 30.f});
+    menu->addChild(imgBtn);
+
     refreshStyleDisplay();
     return true;
+}
+
+void AutoDecoPopup::onOpenImage(CCObject*) {
+    if (auto* pop = ImagePopup::create(m_editorUI)) {
+        pop->show();
+    }
 }
 
 void AutoDecoPopup::onClose(CCObject* sender) {

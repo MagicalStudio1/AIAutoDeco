@@ -42,6 +42,7 @@ protected:
     void onToggleTriggers(cocos2d::CCObject*);
     void onOpenAPIConfig(cocos2d::CCObject*);
     void onPickColor(cocos2d::CCObject*);
+    void onOpenImage(cocos2d::CCObject*);
     void onBuildDeco(cocos2d::CCObject*);
 
     StylePalette currentPalette() const;
