@@ -1,6 +1,7 @@
 #include "AgentPopup.hpp"
 #include "ArtPanel.hpp"
 #include "DesignPanel.hpp"
+#include "EffectsPanel.hpp"
 
 using namespace geode::prelude;
 
@@ -39,16 +40,7 @@ bool AgentPopup::init(EditorUI* editorUI) {
     m_panels[0] = DesignPanel::create(editorUI, [this]() { this->onClose(nullptr); });
     m_panels[1] = ArtPanel::create(editorUI);
 
-    auto* fx = CCNode::create();
-    fx->setContentSize(m_size);
-    auto* lbl = CCLabelBMFont::create("Effects: Pulse, Move/Rotate, 3D", "bigFont.fnt");
-    lbl->setScale(0.5f);
-    lbl->setPosition({cx, m_size.height * 0.5f + 10.f});
-    fx->addChild(lbl);
-    auto* soon = CCLabelBMFont::create("Coming in the next update", "chatFont.fnt");
-    soon->setPosition({cx, m_size.height * 0.5f - 14.f});
-    fx->addChild(soon);
-    m_panels[2] = fx;
+    m_panels[2] = EffectsPanel::create(editorUI);
 
     for (auto* p : m_panels) p->retain();
     this->selectTab(0);
