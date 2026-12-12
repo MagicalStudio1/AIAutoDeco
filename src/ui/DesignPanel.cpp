@@ -50,7 +50,7 @@ CCMenuItemToggler* createCheckboxRow(
 
     auto* lbl = CCLabelBMFont::create(labelText, "bigFont.fnt");
     lbl->setScale(0.42f);
-    lbl->setColor({255, 255, 255});
+    lbl->setColor({22, 26, 40});
     lbl->setAnchorPoint({0.f, 0.5f});
     lbl->setPosition({pos.x + 32.f, pos.y});
     parent->addChild(lbl);
@@ -231,7 +231,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
 
     m_styleDescLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_styleDescLabel->setScale(0.85f);
-    m_styleDescLabel->setColor({255, 255, 255});
+    m_styleDescLabel->setColor({22, 26, 40});
     m_styleDescLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 82.f});
     this->addChild(m_styleDescLabel);
 
@@ -256,9 +256,9 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     // ---- Options Grid ----
     float col1X = 44.f;
     float col2X = 232.f;
-    float row1Y = m_size.height - 124.f;
-    float row2Y = m_size.height - 150.f;
-    float row3Y = m_size.height - 176.f;
+    float row1Y = m_size.height - 130.f;
+    float row2Y = m_size.height - 156.f;
+    float row3Y = m_size.height - 182.f;
 
     createCheckboxRow(
         this, menu, {col1X, row1Y},
@@ -289,7 +289,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     // Density stepper button
     auto* densTitle = CCLabelBMFont::create("Density:", "bigFont.fnt");
     densTitle->setScale(0.42f);
-    densTitle->setColor({255, 255, 255});
+    densTitle->setColor({22, 26, 40});
     densTitle->setAnchorPoint({0.f, 0.5f});
     densTitle->setPosition({col2X - 16.f, row3Y});
     this->addChild(densTitle);
@@ -305,12 +305,12 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
 
     // ---- Custom AI Prompt Input ----
     m_promptInput = TextInput::create(305.f, "AI Prompt (e.g. neon blue & pink cyberpunk)...", "chatFont.fnt");
-    m_promptInput->setPosition({184.f, m_size.height - 210.f});
+    m_promptInput->setPosition({184.f, m_size.height - 214.f});
     this->addChild(m_promptInput);
 
     auto* cfgSpr = glass::GlassButton::create("API Config", 78, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.36f);
     auto* cfgBtn = CCMenuItemSpriteExtra::create(cfgSpr, this, menu_selector(DesignPanel::onOpenAPIConfig));
-    cfgBtn->setPosition({m_size.width - 56.f, m_size.height - 210.f});
+    cfgBtn->setPosition({m_size.width - 56.f, m_size.height - 214.f});
     menu->addChild(cfgBtn);
 
     // ---- Status Label ----
@@ -319,14 +319,14 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
         "chatFont.fnt"
     );
     m_statusLabel->setScale(0.75f);
-    m_statusLabel->setColor({180, 235, 255});
-    m_statusLabel->setPosition({m_size.width * 0.5f, 62.f});
+    m_statusLabel->setColor({30, 90, 170});
+    m_statusLabel->setPosition({m_size.width * 0.5f, 70.f});
     this->addChild(m_statusLabel);
 
     // ---- Build Button ----
     auto* buildSpr = glass::GlassButton::create("Build Deco!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
     m_buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(DesignPanel::onBuildDeco));
-    m_buildBtn->setPosition({m_size.width * 0.5f, 30.f});
+    m_buildBtn->setPosition({m_size.width * 0.5f, 34.f});
     menu->addChild(m_buildBtn);
 
     refreshStyleDisplay();
@@ -442,7 +442,7 @@ void DesignPanel::runFinishApply(AnalyzedLayout const& layout, std::optional<AID
         Notification::create(note, NotificationIcon::Success)->show();
         if (m_close) m_close();
     } else {
-        setStatus(res.message, {255, 110, 110});
+        setStatus(res.message, {190, 40, 50});
         Notification::create(res.message, NotificationIcon::Error)->show();
     }
 }
@@ -450,7 +450,7 @@ void DesignPanel::runFinishApply(AnalyzedLayout const& layout, std::optional<AID
 void DesignPanel::onBuildDeco(CCObject*) {
     if (m_isBuilding) return;
     if (!m_editorUI || !m_editorUI->m_editorLayer) {
-        setStatus("Editor layer not found!", {255, 110, 110});
+        setStatus("Editor layer not found!", {190, 40, 50});
         return;
     }
 
@@ -461,31 +461,31 @@ void DesignPanel::onBuildDeco(CCObject*) {
         std::string msg = m_options.selectedOnly
             ? "No blocks selected! Select blocks or uncheck 'Selected Only'."
             : "No layout blocks found in level!";
-        setStatus(msg, {255, 175, 90});
+        setStatus(msg, {170, 90, 0});
         return;
     }
 
     if (!m_options.useCloudAI) {
-        setStatus("Generating local procedural deco...", {160, 255, 180});
+        setStatus("Generating local procedural deco...", {20, 130, 60});
         runFinishApply(layout, std::nullopt);
         return;
     }
 
     auto cfg = AIConfig::loadFromSettings();
     if (cfg.apiKey.empty()) {
-        setStatus("Missing API Key! Tap 'API Config' or turn off Cloud AI.", {255, 130, 110});
+        setStatus("Missing API Key! Tap 'API Config' or turn off Cloud AI.", {190, 40, 50});
         return;
     }
 
     m_isBuilding = true;
     if (m_buildBtn) m_buildBtn->setEnabled(false);
-    setStatus(fmt::format("Asking {} AI ({})...", cfg.provider, cfg.model), {255, 235, 130});
+    setStatus(fmt::format("Asking {} AI ({})...", cfg.provider, cfg.model), {150, 105, 0});
 
     Ref<DesignPanel> selfRef = this;
     m_aiClient.requestDecoPlan(cfg, layout, m_options, [selfRef, layout](std::optional<AIDecoPlan> plan, std::string err) {
         if (!selfRef || !selfRef->getParent()) return;
         if (!plan) {
-            selfRef->setStatus(fmt::format("AI error ({}) -> Using local fallback!", err), {255, 185, 95});
+            selfRef->setStatus(fmt::format("AI error ({}) -> Using local fallback!", err), {170, 90, 0});
             Notification::create("Cloud AI failed, applied local deco fallback", NotificationIcon::Warning)->show();
         }
         selfRef->runFinishApply(layout, plan);

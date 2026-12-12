@@ -68,7 +68,7 @@ bool ArtPanel::init(EditorUI* editorUI) {
 
     auto* info = CCLabelBMFont::create("Paste any PNG/JPG into the level as flat colored squares.", "chatFont.fnt");
     info->setScale(0.7f);
-    info->setColor({215, 225, 240});
+    info->setColor({22, 26, 40});
     info->setPosition({cx, m_size.height - 62.f});
     this->addChild(info);
 
@@ -90,7 +90,7 @@ bool ArtPanel::init(EditorUI* editorUI) {
 
     m_statusLabel = CCLabelBMFont::create("Pick an image, then press Paste.", "chatFont.fnt");
     m_statusLabel->setScale(0.75f);
-    m_statusLabel->setColor({180, 235, 255});
+    m_statusLabel->setColor({30, 90, 170});
     m_statusLabel->setPosition({cx, 72.f});
     this->addChild(m_statusLabel);
 
@@ -133,7 +133,7 @@ void ArtPanel::onChoose(CCObject*) {
         ),
         [this](utils::file::PickResult res) {
             if (!res.isOk()) {
-                this->setStatus("Khong mo duoc file picker!", {255, 130, 110});
+                this->setStatus("Khong mo duoc file picker!", {190, 40, 50});
                 return;
             }
             auto opt = std::move(res).unwrap();
@@ -141,11 +141,11 @@ void ArtPanel::onChoose(CCObject*) {
 
             auto bytes = utils::file::readBinary(opt.value());
             if (!bytes.isOk()) {
-                this->setStatus("Khong doc duoc file anh!", {255, 130, 110});
+                this->setStatus("Khong doc duoc file anh!", {190, 40, 50});
                 return;
             }
             m_bytes = std::move(bytes).unwrap();
-            this->setStatus(fmt::format("Da chon anh ({} KB). Bam Paste!", m_bytes.size() / 1024), {160, 255, 180});
+            this->setStatus(fmt::format("Da chon anh ({} KB). Bam Paste!", m_bytes.size() / 1024), {20, 130, 60});
         }
     );
 }
@@ -175,14 +175,14 @@ void ArtPanel::onHistory(CCObject*) {
 
 void ArtPanel::onPaste(CCObject*) {
     if (m_bytes.empty()) {
-        this->setStatus("Chua chon anh! Bam Import Image.", {255, 175, 90});
+        this->setStatus("Chua chon anh! Bam Import Image.", {170, 90, 0});
         return;
     }
 
     auto* img = new CCImage();
     if (!img->initWithImageData(m_bytes.data(), static_cast<int>(m_bytes.size()))) {
         img->release();
-        this->setStatus("Dinh dang anh khong ho tro (dung PNG/JPG).", {255, 110, 110});
+        this->setStatus("Dinh dang anh khong ho tro (dung PNG/JPG).", {190, 40, 50});
         return;
     }
     int srcW = img->getWidth(), srcH = img->getHeight();
@@ -190,19 +190,19 @@ void ArtPanel::onPaste(CCObject*) {
     img->release();
 
     if (!art.ok) {
-        this->setStatus(art.error, {255, 130, 110});
+        this->setStatus(art.error, {190, 40, 50});
         return;
     }
 
     size_t n = placeObjectsAtView(m_editorUI, art.objectString);
     if (n == 0) {
-        this->setStatus("Loi khi them object vao editor!", {255, 110, 110});
+        this->setStatus("Loi khi them object vao editor!", {190, 40, 50});
         return;
     }
 
     addHistory({fmt::format("Image {}x{} (res {})", srcW, srcH, m_opt.cols), n, art.objectString});
     Notification::create(fmt::format("Da tao {} object tu anh (Undo duoc)", n), NotificationIcon::Success)->show();
-    this->setStatus(fmt::format("Done! {} objects. Undo to remove.", n), {160, 255, 180});
+    this->setStatus(fmt::format("Done! {} objects. Undo to remove.", n), {20, 130, 60});
 }
 
 // ============================================================================

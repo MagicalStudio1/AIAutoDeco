@@ -154,7 +154,7 @@ bool EffectsPanel::init(EditorUI* editorUI) {
 
     m_statusLabel = CCLabelBMFont::create("Select objects in the editor, then Generate.", "chatFont.fnt");
     m_statusLabel->setScale(0.72f);
-    m_statusLabel->setColor({180, 235, 255});
+    m_statusLabel->setColor({30, 90, 170});
     m_statusLabel->setPosition({cx, 72.f});
     this->addChild(m_statusLabel);
 
@@ -175,10 +175,10 @@ void EffectsPanel::refreshSelectionLabel() {
     auto sel = getSelection(m_editorUI);
     if (!sel.valid()) {
         m_selLabel->setString("No objects selected");
-        m_selLabel->setColor({255, 175, 90});
+        m_selLabel->setColor({170, 90, 0});
     } else {
         m_selLabel->setString(fmt::format("{} objects selected ({:.0f} x {:.0f})", sel.objs.size(), sel.maxX - sel.minX, sel.maxY - sel.minY).c_str());
-        m_selLabel->setColor({215, 225, 240});
+        m_selLabel->setColor({22, 26, 40});
     }
 }
 
@@ -270,7 +270,7 @@ void EffectsPanel::selectSubTab(int index) {
     };
     auto* h = CCLabelBMFont::create(help[index], "chatFont.fnt");
     h->setScale(0.7f);
-    h->setColor({160, 170, 190});
+    h->setColor({70, 80, 105});
     h->setPosition({cxm, 100.f});
     m_content->addChild(h);
 }
@@ -297,7 +297,7 @@ void EffectsPanel::onColor(CCObject*) {
 void EffectsPanel::onGenerate(CCObject*) {
     this->refreshSelectionLabel();
     if (!getSelection(m_editorUI).valid()) {
-        this->setStatus("Chon object trong editor truoc!", {255, 175, 90});
+        this->setStatus("Chon object trong editor truoc!", {170, 90, 0});
         return;
     }
     switch (m_sub) {
@@ -325,7 +325,7 @@ void EffectsPanel::generatePulse() {
         str += pulseTrigger(sel.minX - 60.f - i * spacing * 0.0f + i * spacing, sel.maxY + 90.f, gid, m_pulseColor, fi, hold, fo);
     }
     size_t c = createObjectsAbsolute(m_editorUI, str, false);
-    this->setStatus(c ? fmt::format("Done! {} pulse trigger(s), group {}.", c, gid) : "Loi tao trigger!", c ? ccColor3B{160, 255, 180} : ccColor3B{255, 110, 110});
+    this->setStatus(c ? fmt::format("Done! {} pulse trigger(s), group {}.", c, gid) : "Loi tao trigger!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
 }
 
 void EffectsPanel::generateMoveRotate() {
@@ -352,7 +352,7 @@ void EffectsPanel::generateMoveRotate() {
         str = centerObject(sel.cx(), sel.cy(), cgid) + rotateTrigger(x, y, gid, cgid, ANG[cyc(3)], t);
     }
     size_t c = createObjectsAbsolute(m_editorUI, str, false);
-    this->setStatus(c ? fmt::format("Done! Trigger added (group {}).", gid) : "Loi tao trigger!", c ? ccColor3B{160, 255, 180} : ccColor3B{255, 110, 110});
+    this->setStatus(c ? fmt::format("Done! Trigger added (group {}).", gid) : "Loi tao trigger!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
 }
 
 void EffectsPanel::generateDepth() {
@@ -386,11 +386,11 @@ void EffectsPanel::generateDepth() {
         }
     }
     if (out.empty() || srcCount * layers > 60000) {
-        this->setStatus(out.empty() ? "Khong co object hop le!" : "Qua nhieu object, giam Layers.", {255, 130, 110});
+        this->setStatus(out.empty() ? "Khong co object hop le!" : "Qua nhieu object, giam Layers.", {190, 40, 50});
         return;
     }
     size_t c = createObjectsAbsolute(m_editorUI, out, false);
-    this->setStatus(c ? fmt::format("Done! {} depth objects added.", c) : "Loi tao object!", c ? ccColor3B{160, 255, 180} : ccColor3B{255, 110, 110});
+    this->setStatus(c ? fmt::format("Done! {} depth objects added.", c) : "Loi tao object!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
 }
 
 void EffectsPanel::generateAnimate() {
@@ -427,7 +427,7 @@ void EffectsPanel::generateAnimate() {
         }
     }
     size_t c = createObjectsAbsolute(m_editorUI, str, false);
-    this->setStatus(c ? fmt::format("Done! {} objects/triggers (group {}).", c, gid) : "Loi tao trigger!", c ? ccColor3B{160, 255, 180} : ccColor3B{255, 110, 110});
+    this->setStatus(c ? fmt::format("Done! {} objects/triggers (group {}).", c, gid) : "Loi tao trigger!", c ? ccColor3B{20, 130, 60} : ccColor3B{190, 40, 50});
 }
 
 } // namespace autodeco
