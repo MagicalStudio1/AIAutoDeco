@@ -1,0 +1,7 @@
+build/
+build-android*/
+.cache/
+.vscode/
+*.geode
+*.user
+.DS_Store

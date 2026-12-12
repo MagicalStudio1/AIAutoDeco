@@ -1,0 +1,86 @@
+{
+    "geode": "6.1.0",
+    "gd": {
+        "win": "2.2081",
+        "android": "2.2081",
+        "mac": "2.2081",
+        "ios": "2.2081"
+    },
+    "id": "antigravity.autodeco-ai",
+    "name": "AutoDeco AI",
+    "version": "v1.0.0",
+    "developer": "Antigravity",
+    "description": "Hybrid AI & Procedural Auto-Decorator with 8+ styles for Geometry Dash Editor (Android & PC)",
+    "dependencies": {
+        "geode.node-ids": ">=v1.23.3"
+    },
+    "tags": [
+        "editor",
+        "utility",
+        "enhancement"
+    ],
+    "settings": {
+        "ai-provider": {
+            "name": "AI Provider",
+            "description": "API provider used when Hybrid Cloud AI mode is enabled.",
+            "type": "string",
+            "default": "Gemini",
+            "one-of": [
+                "Gemini",
+                "OpenAI",
+                "Custom"
+            ]
+        },
+        "api-key": {
+            "name": "API Key",
+            "description": "Your Gemini or OpenAI-compatible API key (stored locally on device).",
+            "type": "string",
+            "default": ""
+        },
+        "api-model": {
+            "name": "AI Model",
+            "description": "Model name (e.g. gemini-2.5-flash, gpt-4o-mini, or any custom model ID).",
+            "type": "string",
+            "default": "gemini-2.5-flash"
+        },
+        "custom-endpoint": {
+            "name": "Custom OpenAI Endpoint",
+            "description": "Base chat/completions URL when Provider is set to Custom (e.g. https://openrouter.ai/api/v1/chat/completions).",
+            "type": "string",
+            "default": "https://api.openai.com/v1/chat/completions"
+        },
+        "default-style": {
+            "name": "Default Deco Style",
+            "description": "Initial decoration style selected when opening AutoDeco AI.",
+            "type": "string",
+            "default": "Modern",
+            "one-of": [
+                "Modern",
+                "NeonGlow",
+                "CyberTech",
+                "Core",
+                "Synthwave",
+                "Crystal",
+                "Minimal",
+                "Crimson"
+            ]
+        },
+        "default-density": {
+            "name": "Default Density",
+            "description": "Decoration object density level.",
+            "type": "string",
+            "default": "Medium",
+            "one-of": [
+                "Low",
+                "Medium",
+                "High"
+            ]
+        },
+        "use-triggers": {
+            "name": "Auto Color & Pulse Triggers",
+            "description": "Automatically place Color (899) and Pulse (1006) triggers for generated palette channels (channels 20-24).",
+            "type": "bool",
+            "default": true
+        }
+    }
+}
