@@ -48,11 +48,11 @@ CCMenuItemToggler* createCheckboxRow(
     toggler->toggle(initialState);
     menu->addChild(toggler);
 
-    auto* lbl = CCLabelBMFont::create(labelText, "chatFont.fnt");
-    lbl->setScale(0.95f);
-    lbl->setColor({225, 230, 245});
+    auto* lbl = CCLabelBMFont::create(labelText, "bigFont.fnt");
+    lbl->setScale(0.42f);
+    lbl->setColor({255, 255, 255});
     lbl->setAnchorPoint({0.f, 0.5f});
-    lbl->setPosition({pos.x + 28.f, pos.y + 1.f});
+    lbl->setPosition({pos.x + 32.f, pos.y});
     parent->addChild(lbl);
     return toggler;
 }
@@ -230,8 +230,8 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     this->addChild(m_styleNameLabel);
 
     m_styleDescLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_styleDescLabel->setScale(0.72f);
-    m_styleDescLabel->setColor({215, 225, 240});
+    m_styleDescLabel->setScale(0.85f);
+    m_styleDescLabel->setColor({255, 255, 255});
     m_styleDescLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 82.f});
     this->addChild(m_styleDescLabel);
 
@@ -287,9 +287,9 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     );
 
     // Density stepper button
-    auto* densTitle = CCLabelBMFont::create("Density:", "chatFont.fnt");
-    densTitle->setScale(0.95f);
-    densTitle->setColor({225, 230, 245});
+    auto* densTitle = CCLabelBMFont::create("Density:", "bigFont.fnt");
+    densTitle->setScale(0.42f);
+    densTitle->setColor({255, 255, 255});
     densTitle->setAnchorPoint({0.f, 0.5f});
     densTitle->setPosition({col2X - 16.f, row3Y});
     this->addChild(densTitle);

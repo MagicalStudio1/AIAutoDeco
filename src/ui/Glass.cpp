@@ -23,15 +23,15 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
 
 void styleBg(CCNodeRGBA* bg) {
     if (!bg) return;
-    bg->setColor(INK);
-    bg->setOpacity(228);
+    bg->setColor({22, 26, 42});
+    bg->setOpacity(250);
 }
 
 CCNode* toggleSprite(bool on) {
-    constexpr float W = 40.f, H = 22.f;
-    auto* holder = rounded(W, H, on ? ACCENT : ccColor3B{255, 255, 255}, on ? 255 : 46);
-    auto* knob = rounded(16.f, 16.f, {255, 255, 255}, 255);
-    knob->setPosition({on ? W - 11.f : 11.f, H * 0.5f});
+    constexpr float W = 46.f, H = 26.f;
+    auto* holder = rounded(W, H, on ? ACCENT : ccColor3B{120, 128, 150}, 255);
+    auto* knob = rounded(18.f, 18.f, {255, 255, 255}, 255);
+    knob->setPosition({on ? W - 12.f : 12.f, H * 0.5f});
     holder->addChild(knob);
     return holder;
 }
@@ -89,13 +89,13 @@ void GlassButton::updateBGImage(char const* bgName) {
     if (m_bg) m_bg->removeFromParent();
     std::string n = bgName ? bgName : "";
 
-    ccColor3B col{255, 255, 255};
-    GLubyte op = 30;
-    ccColor3B txt{240, 242, 250};
+    ccColor3B col{96, 104, 128};
+    GLubyte op = 235;
+    ccColor3B txt{255, 255, 255};
     if (n == "GJ_button_01.png") { col = WHITE_; op = 242; txt = {18, 22, 36}; }
     else if (n == "GJ_button_02.png") { col = ACCENT; op = 235; txt = {255, 255, 255}; }
     else if (n == "GJ_button_06.png") { col = {220, 70, 85}; op = 235; txt = {255, 255, 255}; }
-    else if (n == "GJ_button_05.png") { col = {255, 255, 255}; op = 46; }
+    else if (n == "GJ_button_05.png") { col = {70, 78, 104}; op = 245; }
 
     m_bg = rounded(m_w, m_h, col, op);
     m_bg->setPosition({m_w * 0.5f, m_h * 0.5f});
@@ -127,7 +127,7 @@ bool SegmentedTabs::init(std::vector<std::string> names, float tabW, float h, st
     this->setAnchorPoint({0.5f, 0.5f});
     this->ignoreAnchorPointForPosition(false);
 
-    auto* bar = rounded(total, h, {255, 255, 255}, 30);
+    auto* bar = rounded(total, h, {70, 78, 104}, 245);
     bar->setPosition({total * 0.5f, h * 0.5f});
     this->addChild(bar, 0);
 
@@ -142,7 +142,7 @@ bool SegmentedTabs::init(std::vector<std::string> names, float tabW, float h, st
 
     for (size_t i = 0; i < names.size(); ++i) {
         auto* lbl = CCLabelBMFont::create(names[i].c_str(), "chatFont.fnt");
-        lbl->setScale(0.95f);
+        lbl->setScale(1.05f);
         lbl->setPosition({tabW * (static_cast<float>(i) + 0.5f), h * 0.5f + 1.f});
         this->addChild(lbl, 2);
         m_labels.push_back(lbl);
@@ -175,7 +175,7 @@ void SegmentedTabs::select(int index, bool animate) {
         m_pill->setPosition(target);
     }
     for (int i = 0; i < static_cast<int>(m_labels.size()); ++i) {
-        m_labels[i]->setColor(i == index ? ccColor3B{18, 22, 36} : ccColor3B{200, 206, 222});
+        m_labels[i]->setColor(i == index ? ccColor3B{18, 22, 36} : ccColor3B{255, 255, 255});
     }
 }
 
