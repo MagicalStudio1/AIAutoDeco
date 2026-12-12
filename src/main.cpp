@@ -1,6 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-#include "ui/AutoDecoPopup.hpp"
+#include "ui/AgentPopup.hpp"
 
 using namespace geode::prelude;
 
@@ -37,7 +37,7 @@ class $modify(AutoDecoEditorUI, EditorUI) {
     }
 
     void onOpenAutoDeco(CCObject*) {
-        if (auto* popup = autodeco::AutoDecoPopup::create(this)) {
+        if (auto* popup = autodeco::AgentPopup::create(this)) {
             popup->show();
         }
     }

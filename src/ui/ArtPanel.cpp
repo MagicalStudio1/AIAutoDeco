@@ -1,0 +1,276 @@
+#include "ArtPanel.hpp"
+#include "../deco/Placement.hpp"
+#include <Geode/ui/Notification.hpp>
+#include <Geode/ui/Popup.hpp>
+#include <fmt/format.h>
+
+using namespace geode::prelude;
+
+namespace autodeco {
+
+namespace {
+constexpr int WIDTHS[] = {64, 128, 192, 256, 384, 512};
+constexpr int SIZES[] = {300, 600, 1200, 2400};
+constexpr int STEPS[] = {32, 16, 8, 4, 2};
+
+char const* sizeName(int w) {
+    switch (w) {
+        case 300: return "Small";
+        case 600: return "Medium";
+        case 1200: return "Large";
+        default: return "Huge";
+    }
+}
+char const* detailName(int step) {
+    switch (step) {
+        case 32: return "Low";
+        case 16: return "Medium";
+        case 8:  return "High";
+        case 4:  return "Max";
+        default: return "Exact";
+    }
+}
+template <size_t N>
+int nextOf(int const (&arr)[N], int cur) {
+    for (size_t i = 0; i < N; ++i) if (arr[i] == cur) return arr[(i + 1) % N];
+    return arr[0];
+}
+} // namespace
+
+// ============================================================================
+// ArtPanel
+// ============================================================================
+
+ArtPanel* ArtPanel::create(EditorUI* editorUI) {
+    auto* ret = new ArtPanel();
+    if (ret && ret->init(editorUI)) {
+        ret->autorelease();
+        return ret;
+    }
+    CC_SAFE_DELETE(ret);
+    return nullptr;
+}
+
+bool ArtPanel::init(EditorUI* editorUI) {
+    if (!CCNode::init()) return false;
+    this->setContentSize(m_size);
+    m_editorUI = editorUI;
+
+    auto* menu = CCMenu::create();
+    menu->setPosition({0.f, 0.f});
+    menu->setContentSize(m_size);
+    this->addChild(menu);
+
+    float cx = m_size.width * 0.5f;
+
+    auto* info = CCLabelBMFont::create("Paste any PNG/JPG into the level as flat colored squares.", "chatFont.fnt");
+    info->setScale(0.7f);
+    info->setColor({215, 225, 240});
+    info->setPosition({cx, m_size.height - 62.f});
+    this->addChild(info);
+
+    auto* chooseSpr = ButtonSprite::create("Import Image", 170, true, "bigFont.fnt", "GJ_button_02.png", 30.f, 0.5f);
+    auto* chooseBtn = CCMenuItemSpriteExtra::create(chooseSpr, this, menu_selector(ArtPanel::onChoose));
+    chooseBtn->setPosition({cx, m_size.height - 105.f});
+    menu->addChild(chooseBtn);
+
+    auto makeCycle = [&](std::string const& text, float x, SEL_MenuHandler cb, CCLabelBMFont*& labelOut) {
+        auto* spr = ButtonSprite::create(text.c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.4f);
+        auto* btn = CCMenuItemSpriteExtra::create(spr, this, cb);
+        btn->setPosition({x, m_size.height - 155.f});
+        menu->addChild(btn);
+        labelOut = spr->m_label;
+    };
+    makeCycle(fmt::format("Res: {}", m_opt.cols), cx - 120.f, menu_selector(ArtPanel::onCycleWidth), m_widthLabel);
+    makeCycle(fmt::format("Detail: {}", detailName(m_opt.step)), cx, menu_selector(ArtPanel::onCycleDetail), m_detailLabel);
+    makeCycle(fmt::format("Size: {}", sizeName(static_cast<int>(m_opt.artWidth))), cx + 120.f, menu_selector(ArtPanel::onCycleSize), m_sizeLabel);
+
+    m_statusLabel = CCLabelBMFont::create("Pick an image, then press Paste.", "chatFont.fnt");
+    m_statusLabel->setScale(0.75f);
+    m_statusLabel->setColor({180, 235, 255});
+    m_statusLabel->setPosition({cx, 72.f});
+    this->addChild(m_statusLabel);
+
+    auto* histSpr = ButtonSprite::create("History", 70, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
+    auto* histBtn = CCMenuItemSpriteExtra::create(histSpr, this, menu_selector(ArtPanel::onHistory));
+    histBtn->setPosition({60.f, 30.f});
+    menu->addChild(histBtn);
+
+    auto* pasteSpr = ButtonSprite::create("Paste!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
+    auto* pasteBtn = CCMenuItemSpriteExtra::create(pasteSpr, this, menu_selector(ArtPanel::onPaste));
+    pasteBtn->setPosition({cx, 30.f});
+    menu->addChild(pasteBtn);
+
+    return true;
+}
+
+void ArtPanel::setStatus(std::string const& text, ccColor3B color) {
+    if (m_statusLabel) {
+        m_statusLabel->setString(text.c_str());
+        m_statusLabel->setColor(color);
+    }
+}
+
+void ArtPanel::onChoose(CCObject*) {
+    m_picker.spawn(
+        "autodeco-pick-image",
+        utils::file::pick(
+            utils::file::PickMode::OpenFile,
+            utils::file::FilePickOptions {
+                .filters = { utils::file::FilePickOptions::Filter {
+                    .description = "Images",
+                    .files = { "*.png", "*.jpg", "*.jpeg" },
+                }}
+            }
+        ),
+        [this](utils::file::PickResult res) {
+            if (!res.isOk()) {
+                this->setStatus("Khong mo duoc file picker!", {255, 130, 110});
+                return;
+            }
+            auto opt = std::move(res).unwrap();
+            if (!opt.has_value()) return;
+
+            auto bytes = utils::file::readBinary(opt.value());
+            if (!bytes.isOk()) {
+                this->setStatus("Khong doc duoc file anh!", {255, 130, 110});
+                return;
+            }
+            m_bytes = std::move(bytes).unwrap();
+            this->setStatus(fmt::format("Da chon anh ({} KB). Bam Paste!", m_bytes.size() / 1024), {160, 255, 180});
+        }
+    );
+}
+
+void ArtPanel::onCycleWidth(CCObject*) {
+    m_opt.cols = nextOf(WIDTHS, m_opt.cols);
+    if (m_widthLabel) m_widthLabel->setString(fmt::format("Res: {}", m_opt.cols).c_str());
+}
+
+void ArtPanel::onCycleDetail(CCObject*) {
+    m_opt.step = nextOf(STEPS, m_opt.step);
+    if (m_detailLabel) m_detailLabel->setString(fmt::format("Detail: {}", detailName(m_opt.step)).c_str());
+}
+
+void ArtPanel::onCycleSize(CCObject*) {
+    m_opt.artWidth = static_cast<float>(nextOf(SIZES, static_cast<int>(m_opt.artWidth)));
+    if (m_sizeLabel) m_sizeLabel->setString(fmt::format("Size: {}", sizeName(static_cast<int>(m_opt.artWidth))).c_str());
+}
+
+void ArtPanel::onHistory(CCObject*) {
+    if (auto* pop = HistoryPopup::create(m_editorUI)) pop->show();
+}
+
+void ArtPanel::onPaste(CCObject*) {
+    if (m_bytes.empty()) {
+        this->setStatus("Chua chon anh! Bam Import Image.", {255, 175, 90});
+        return;
+    }
+
+    auto* img = new CCImage();
+    if (!img->initWithImageData(m_bytes.data(), static_cast<int>(m_bytes.size()))) {
+        img->release();
+        this->setStatus("Dinh dang anh khong ho tro (dung PNG/JPG).", {255, 110, 110});
+        return;
+    }
+    int srcW = img->getWidth(), srcH = img->getHeight();
+    auto art = buildPixelArt(img, m_opt, 0.f, 0.f); // generated around the origin
+    img->release();
+
+    if (!art.ok) {
+        this->setStatus(art.error, {255, 130, 110});
+        return;
+    }
+
+    size_t n = placeObjectsAtView(m_editorUI, art.objectString);
+    if (n == 0) {
+        this->setStatus("Loi khi them object vao editor!", {255, 110, 110});
+        return;
+    }
+
+    addHistory({fmt::format("Image {}x{} (res {})", srcW, srcH, m_opt.cols), n, art.objectString});
+    Notification::create(fmt::format("Da tao {} object tu anh (Undo duoc)", n), NotificationIcon::Success)->show();
+    this->setStatus(fmt::format("Done! {} objects. Undo to remove.", n), {160, 255, 180});
+}
+
+// ============================================================================
+// HistoryPopup
+// ============================================================================
+
+HistoryPopup* HistoryPopup::create(EditorUI* editorUI) {
+    auto* ret = new HistoryPopup();
+    if (ret && ret->init(editorUI)) {
+        ret->autorelease();
+        return ret;
+    }
+    CC_SAFE_DELETE(ret);
+    return nullptr;
+}
+
+bool HistoryPopup::init(EditorUI* editorUI) {
+    if (!Popup::init(380.f, 270.f, "GJ_square02.png")) return false;
+    m_editorUI = editorUI;
+    this->setTitle("History");
+    this->rebuild();
+    return true;
+}
+
+void HistoryPopup::rebuild() {
+    if (m_list) m_list->removeFromParent();
+    m_list = CCNode::create();
+    m_list->setContentSize(m_size);
+    m_mainLayer->addChild(m_list);
+
+    auto* menu = CCMenu::create();
+    menu->setPosition({0.f, 0.f});
+    menu->setContentSize(m_size);
+    m_list->addChild(menu);
+
+    auto entries = loadHistory();
+    if (entries.empty()) {
+        auto* lbl = CCLabelBMFont::create("No history yet. Paste an image first.", "chatFont.fnt");
+        lbl->setPosition({m_size.width * 0.5f, m_size.height * 0.5f});
+        m_list->addChild(lbl);
+        return;
+    }
+
+    for (size_t i = 0; i < entries.size(); ++i) {
+        float y = m_size.height - 62.f - static_cast<float>(i) * 24.f;
+        auto* lbl = CCLabelBMFont::create(fmt::format("{} - {} obj", entries[i].label, entries[i].count).c_str(), "chatFont.fnt");
+        lbl->setScale(0.7f);
+        lbl->setAnchorPoint({0.f, 0.5f});
+        lbl->setPosition({22.f, y});
+        m_list->addChild(lbl);
+
+        auto* pSpr = ButtonSprite::create("Paste", 46, true, "bigFont.fnt", "GJ_button_01.png", 20.f, 0.4f);
+        auto* pBtn = CCMenuItemSpriteExtra::create(pSpr, this, menu_selector(HistoryPopup::onPaste));
+        pBtn->setTag(static_cast<int>(i));
+        pBtn->setPosition({m_size.width - 70.f, y});
+        menu->addChild(pBtn);
+
+        auto* dSpr = ButtonSprite::create("X", 22, true, "bigFont.fnt", "GJ_button_06.png", 20.f, 0.4f);
+        auto* dBtn = CCMenuItemSpriteExtra::create(dSpr, this, menu_selector(HistoryPopup::onDelete));
+        dBtn->setTag(static_cast<int>(i));
+        dBtn->setPosition({m_size.width - 28.f, y});
+        menu->addChild(dBtn);
+    }
+}
+
+void HistoryPopup::onPaste(CCObject* sender) {
+    auto entries = loadHistory();
+    size_t idx = static_cast<size_t>(static_cast<CCNode*>(sender)->getTag());
+    if (idx >= entries.size()) return;
+    size_t n = placeObjectsAtView(m_editorUI, entries[idx].data);
+    Notification::create(
+        n ? fmt::format("Da dan lai {} object (Undo duoc)", n) : std::string("Loi khi dan lai!"),
+        n ? NotificationIcon::Success : NotificationIcon::Error
+    )->show();
+    if (n) this->onClose(nullptr);
+}
+
+void HistoryPopup::onDelete(CCObject* sender) {
+    removeHistory(static_cast<size_t>(static_cast<CCNode*>(sender)->getTag()));
+    this->rebuild();
+}
+
+} // namespace autodeco

@@ -1,7 +1,6 @@
-#include "AutoDecoPopup.hpp"
+#include "DesignPanel.hpp"
 #include "../deco/AutoDecoEngine.hpp"
 #include "../deco/LayoutAnalyzer.hpp"
-#include "ImagePopup.hpp"
 #include <Geode/ui/ColorPickPopup.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <fmt/format.h>
@@ -170,12 +169,12 @@ void APIConfigPopup::onSave(CCObject*) {
 }
 
 // ============================================================================
-// AutoDecoPopup
+// DesignPanel
 // ============================================================================
 
-AutoDecoPopup* AutoDecoPopup::create(EditorUI* editorUI) {
-    auto* ret = new AutoDecoPopup();
-    if (ret && ret->init(editorUI)) {
+DesignPanel* DesignPanel::create(EditorUI* editorUI, std::function<void()> close) {
+    auto* ret = new DesignPanel();
+    if (ret && ret->init(editorUI, std::move(close))) {
         ret->autorelease();
         return ret;
     }
@@ -183,10 +182,11 @@ AutoDecoPopup* AutoDecoPopup::create(EditorUI* editorUI) {
     return nullptr;
 }
 
-bool AutoDecoPopup::init(EditorUI* editorUI) {
-    if (!Popup::init(440.f, 290.f)) return false;
+bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
+    if (!CCNode::init()) return false;
+    this->setContentSize(m_size);
+    m_close = std::move(close);
     m_editorUI = editorUI;
-    this->setTitle("AutoDeco AI");
 
     auto* mod = Mod::get();
     m_options.style = StylePresets::fromKey(mod->getSettingValue<std::string>("default-style"));
@@ -200,38 +200,38 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     auto* menu = CCMenu::create();
     menu->setPosition({0.f, 0.f});
     menu->setContentSize(m_size);
-    m_mainLayer->addChild(menu);
+    this->addChild(menu);
 
     // ---- Style Selector Card ----
     auto* cardBg = CCScale9Sprite::create("square02_001.png");
     cardBg->setOpacity(75);
     cardBg->setContentSize({396.f, 64.f});
     cardBg->setPosition({m_size.width * 0.5f, m_size.height - 72.f});
-    m_mainLayer->addChild(cardBg);
+    this->addChild(cardBg);
 
     auto* prevArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
     prevArrow->setScale(0.75f);
-    auto* prevBtn = CCMenuItemSpriteExtra::create(prevArrow, this, menu_selector(AutoDecoPopup::onPrevStyle));
+    auto* prevBtn = CCMenuItemSpriteExtra::create(prevArrow, this, menu_selector(DesignPanel::onPrevStyle));
     prevBtn->setPosition({42.f, m_size.height - 72.f});
     menu->addChild(prevBtn);
 
     auto* nextArrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
     nextArrow->setScale(0.75f);
     nextArrow->setFlipX(true);
-    auto* nextBtn = CCMenuItemSpriteExtra::create(nextArrow, this, menu_selector(AutoDecoPopup::onNextStyle));
+    auto* nextBtn = CCMenuItemSpriteExtra::create(nextArrow, this, menu_selector(DesignPanel::onNextStyle));
     nextBtn->setPosition({m_size.width - 42.f, m_size.height - 72.f});
     menu->addChild(nextBtn);
 
     m_styleNameLabel = CCLabelBMFont::create("", "goldFont.fnt");
     m_styleNameLabel->setScale(0.68f);
     m_styleNameLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 58.f});
-    m_mainLayer->addChild(m_styleNameLabel);
+    this->addChild(m_styleNameLabel);
 
     m_styleDescLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_styleDescLabel->setScale(0.72f);
     m_styleDescLabel->setColor({215, 225, 240});
     m_styleDescLabel->setPosition({m_size.width * 0.5f - 40.f, m_size.height - 82.f});
-    m_mainLayer->addChild(m_styleDescLabel);
+    this->addChild(m_styleDescLabel);
 
     // Color swatches on right side of card
     float swX = m_size.width - 152.f;
@@ -245,7 +245,7 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     for (int i = 0; i < 4; ++i) {
         if (!swatches[i]) continue;
         swatches[i]->setScale(0.55f);
-        auto* btn = CCMenuItemSpriteExtra::create(swatches[i], this, menu_selector(AutoDecoPopup::onPickColor));
+        auto* btn = CCMenuItemSpriteExtra::create(swatches[i], this, menu_selector(DesignPanel::onPickColor));
         btn->setTag(i);
         btn->setPosition({swX + i * 20.f, swY});
         menu->addChild(btn);
@@ -261,27 +261,27 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     createCheckboxRow(
         m_mainLayer, menu, {col1X, row1Y},
         "Selected Only", m_options.selectedOnly,
-        this, menu_selector(AutoDecoPopup::onToggleSelected)
+        this, menu_selector(DesignPanel::onToggleSelected)
     );
     createCheckboxRow(
         m_mainLayer, menu, {col2X, row1Y},
         "Cloud AI (Gemini/GPT)", m_options.useCloudAI,
-        this, menu_selector(AutoDecoPopup::onToggleCloudAI)
+        this, menu_selector(DesignPanel::onToggleCloudAI)
     );
     createCheckboxRow(
         m_mainLayer, menu, {col1X, row2Y},
         "Add Glow & Halos", m_options.addGlow,
-        this, menu_selector(AutoDecoPopup::onToggleGlow)
+        this, menu_selector(DesignPanel::onToggleGlow)
     );
     createCheckboxRow(
         m_mainLayer, menu, {col2X, row2Y},
         "Add Air / BG Deco", m_options.addAirDeco,
-        this, menu_selector(AutoDecoPopup::onToggleAir)
+        this, menu_selector(DesignPanel::onToggleAir)
     );
     createCheckboxRow(
         m_mainLayer, menu, {col1X, row3Y},
         "Color/Pulse Triggers", m_options.addTriggers,
-        this, menu_selector(AutoDecoPopup::onToggleTriggers)
+        this, menu_selector(DesignPanel::onToggleTriggers)
     );
 
     // Density stepper button
@@ -289,13 +289,13 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     densTitle->setScale(0.34f);
     densTitle->setAnchorPoint({0.f, 0.5f});
     densTitle->setPosition({col2X - 10.f, row3Y});
-    m_mainLayer->addChild(densTitle);
+    this->addChild(densTitle);
 
     auto* densSpr = ButtonSprite::create(
         StylePresets::densityToKey(m_options.density).c_str(),
         76, true, "bigFont.fnt", "GJ_button_04.png", 22.f, 0.42f
     );
-    auto* densBtn = CCMenuItemSpriteExtra::create(densSpr, this, menu_selector(AutoDecoPopup::onCycleDensity));
+    auto* densBtn = CCMenuItemSpriteExtra::create(densSpr, this, menu_selector(DesignPanel::onCycleDensity));
     densBtn->setPosition({col2X + 108.f, row3Y});
     menu->addChild(densBtn);
     m_densityLabel = densSpr->m_label;
@@ -303,10 +303,10 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     // ---- Custom AI Prompt Input ----
     m_promptInput = TextInput::create(305.f, "AI Prompt (e.g. neon blue & pink cyberpunk)...", "chatFont.fnt");
     m_promptInput->setPosition({184.f, m_size.height - 210.f});
-    m_mainLayer->addChild(m_promptInput);
+    this->addChild(m_promptInput);
 
     auto* cfgSpr = ButtonSprite::create("API Config", 78, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.36f);
-    auto* cfgBtn = CCMenuItemSpriteExtra::create(cfgSpr, this, menu_selector(AutoDecoPopup::onOpenAPIConfig));
+    auto* cfgBtn = CCMenuItemSpriteExtra::create(cfgSpr, this, menu_selector(DesignPanel::onOpenAPIConfig));
     cfgBtn->setPosition({m_size.width - 56.f, m_size.height - 210.f});
     menu->addChild(cfgBtn);
 
@@ -318,47 +318,31 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
     m_statusLabel->setScale(0.75f);
     m_statusLabel->setColor({180, 235, 255});
     m_statusLabel->setPosition({m_size.width * 0.5f, 62.f});
-    m_mainLayer->addChild(m_statusLabel);
+    this->addChild(m_statusLabel);
 
     // ---- Build Button ----
     auto* buildSpr = ButtonSprite::create("Build Deco!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
-    m_buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(AutoDecoPopup::onBuildDeco));
+    m_buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(DesignPanel::onBuildDeco));
     m_buildBtn->setPosition({m_size.width * 0.5f, 30.f});
     menu->addChild(m_buildBtn);
-
-    auto* imgSpr = ButtonSprite::create("Image", 60, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
-    auto* imgBtn = CCMenuItemSpriteExtra::create(imgSpr, this, menu_selector(AutoDecoPopup::onOpenImage));
-    imgBtn->setPosition({56.f, 30.f});
-    menu->addChild(imgBtn);
 
     refreshStyleDisplay();
     return true;
 }
 
-void AutoDecoPopup::onOpenImage(CCObject*) {
-    if (auto* pop = ImagePopup::create(m_editorUI)) {
-        pop->show();
-    }
-}
-
-void AutoDecoPopup::onClose(CCObject* sender) {
-    m_aiClient.cancel();
-    Popup::onClose(sender);
-}
-
-StylePalette AutoDecoPopup::currentPalette() const {
+StylePalette DesignPanel::currentPalette() const {
     return m_options.customPalette ? *m_options.customPalette
                                    : StylePresets::get(m_options.style).palette;
 }
 
-void AutoDecoPopup::onPickColor(CCObject* sender) {
+void DesignPanel::onPickColor(CCObject* sender) {
     int idx = static_cast<CCNode*>(sender)->getTag();
     auto pal = currentPalette();
     auto cur = swatchSlot(pal, idx).color;
 
     auto* picker = ColorPickPopup::create(ccColor4B{cur.r, cur.g, cur.b, 255});
     if (!picker) return;
-    Ref<AutoDecoPopup> selfRef = this;
+    Ref<DesignPanel> selfRef = this;
     picker->setCallback([selfRef, idx](ccColor4B const& c) {
         auto p = selfRef->currentPalette();
         swatchSlot(p, idx).color = {c.r, c.g, c.b};
@@ -368,7 +352,7 @@ void AutoDecoPopup::onPickColor(CCObject* sender) {
     picker->show();
 }
 
-void AutoDecoPopup::refreshStyleDisplay() {
+void DesignPanel::refreshStyleDisplay() {
     auto const& preset = StylePresets::get(m_options.style);
     if (m_styleNameLabel) m_styleNameLabel->setString(preset.displayName.c_str());
     if (m_styleDescLabel) m_styleDescLabel->setString(preset.subtitle.c_str());
@@ -380,14 +364,14 @@ void AutoDecoPopup::refreshStyleDisplay() {
     if (m_swatchAccent)  m_swatchAccent->setColor(pal.accent.color);
 }
 
-void AutoDecoPopup::setStatus(std::string const& text, ccColor3B color) {
+void DesignPanel::setStatus(std::string const& text, ccColor3B color) {
     if (m_statusLabel) {
         m_statusLabel->setString(text.c_str());
         m_statusLabel->setColor(color);
     }
 }
 
-void AutoDecoPopup::onPrevStyle(CCObject*) {
+void DesignPanel::onPrevStyle(CCObject*) {
     int count = static_cast<int>(DecoStyleId::Count);
     int idx = (static_cast<int>(m_options.style) - 1 + count) % count;
     m_options.style = static_cast<DecoStyleId>(idx);
@@ -395,7 +379,7 @@ void AutoDecoPopup::onPrevStyle(CCObject*) {
     refreshStyleDisplay();
 }
 
-void AutoDecoPopup::onNextStyle(CCObject*) {
+void DesignPanel::onNextStyle(CCObject*) {
     int count = static_cast<int>(DecoStyleId::Count);
     int idx = (static_cast<int>(m_options.style) + 1) % count;
     m_options.style = static_cast<DecoStyleId>(idx);
@@ -403,7 +387,7 @@ void AutoDecoPopup::onNextStyle(CCObject*) {
     refreshStyleDisplay();
 }
 
-void AutoDecoPopup::onCycleDensity(CCObject*) {
+void DesignPanel::onCycleDensity(CCObject*) {
     int next = (static_cast<int>(m_options.density) + 1) % 3;
     m_options.density = static_cast<DecoDensity>(next);
     if (m_densityLabel) {
@@ -411,38 +395,38 @@ void AutoDecoPopup::onCycleDensity(CCObject*) {
     }
 }
 
-void AutoDecoPopup::onToggleSelected(CCObject* sender) {
+void DesignPanel::onToggleSelected(CCObject* sender) {
     auto* t = static_cast<CCMenuItemToggler*>(sender);
     m_options.selectedOnly = !t->isToggled();
 }
 
-void AutoDecoPopup::onToggleCloudAI(CCObject* sender) {
+void DesignPanel::onToggleCloudAI(CCObject* sender) {
     auto* t = static_cast<CCMenuItemToggler*>(sender);
     m_options.useCloudAI = !t->isToggled();
 }
 
-void AutoDecoPopup::onToggleGlow(CCObject* sender) {
+void DesignPanel::onToggleGlow(CCObject* sender) {
     auto* t = static_cast<CCMenuItemToggler*>(sender);
     m_options.addGlow = !t->isToggled();
 }
 
-void AutoDecoPopup::onToggleAir(CCObject* sender) {
+void DesignPanel::onToggleAir(CCObject* sender) {
     auto* t = static_cast<CCMenuItemToggler*>(sender);
     m_options.addAirDeco = !t->isToggled();
 }
 
-void AutoDecoPopup::onToggleTriggers(CCObject* sender) {
+void DesignPanel::onToggleTriggers(CCObject* sender) {
     auto* t = static_cast<CCMenuItemToggler*>(sender);
     m_options.addTriggers = !t->isToggled();
 }
 
-void AutoDecoPopup::onOpenAPIConfig(CCObject*) {
+void DesignPanel::onOpenAPIConfig(CCObject*) {
     if (auto* pop = APIConfigPopup::create()) {
         pop->show();
     }
 }
 
-void AutoDecoPopup::runFinishApply(AnalyzedLayout const& layout, std::optional<AIDecoPlan> const& aiPlan) {
+void DesignPanel::runFinishApply(AnalyzedLayout const& layout, std::optional<AIDecoPlan> const& aiPlan) {
     auto* lel = m_editorUI ? m_editorUI->m_editorLayer : LevelEditorLayer::get();
     auto res = AutoDecoEngine::buildAndApply(lel, m_editorUI, layout, m_options, aiPlan);
     m_isBuilding = false;
@@ -453,14 +437,14 @@ void AutoDecoPopup::runFinishApply(AnalyzedLayout const& layout, std::optional<A
             ? fmt::format("Done! {} objects ({})", res.objectsCreated, aiPlan->themeSummary)
             : fmt::format("Done! {} deco objects added (Undo supported)", res.objectsCreated);
         Notification::create(note, NotificationIcon::Success)->show();
-        this->onClose(nullptr);
+        if (m_close) m_close();
     } else {
         setStatus(res.message, {255, 110, 110});
         Notification::create(res.message, NotificationIcon::Error)->show();
     }
 }
 
-void AutoDecoPopup::onBuildDeco(CCObject*) {
+void DesignPanel::onBuildDeco(CCObject*) {
     if (m_isBuilding) return;
     if (!m_editorUI || !m_editorUI->m_editorLayer) {
         setStatus("Editor layer not found!", {255, 110, 110});
@@ -494,7 +478,7 @@ void AutoDecoPopup::onBuildDeco(CCObject*) {
     if (m_buildBtn) m_buildBtn->setEnabled(false);
     setStatus(fmt::format("Asking {} AI ({})...", cfg.provider, cfg.model), {255, 235, 130});
 
-    Ref<AutoDecoPopup> selfRef = this;
+    Ref<DesignPanel> selfRef = this;
     m_aiClient.requestDecoPlan(cfg, layout, m_options, [selfRef, layout](std::optional<AIDecoPlan> plan, std::string err) {
         if (!selfRef || !selfRef->getParent()) return;
         if (!plan) {
