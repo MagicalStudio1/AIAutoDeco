@@ -21,7 +21,7 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     return holder;
 }
 
-void styleBg(CCScale9Sprite* bg) {
+void styleBg(CCNodeRGBA* bg) {
     if (!bg) return;
     bg->setColor(INK);
     bg->setOpacity(228);

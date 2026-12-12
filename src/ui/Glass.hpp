@@ -16,7 +16,7 @@ constexpr cocos2d::ccColor3B WHITE_{245, 246, 250};
 cocos2d::CCNode* rounded(float w, float h, cocos2d::ccColor3B color, GLubyte opacity);
 
 /// Dark translucent glass look for a Popup's background.
-void styleBg(cocos2d::extension::CCScale9Sprite* bg);
+void styleBg(cocos2d::CCNodeRGBA* bg);
 
 /// iOS-like switch used for checkbox rows.
 cocos2d::CCNode* toggleSprite(bool on);
