@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cocos2d.h>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,7 @@ struct DecoOptions {
     bool addTriggers = true;
     bool updateColorChannels = true;
     std::string customPrompt;
+    std::optional<StylePalette> customPalette; // user-picked colors (override preset/AI)
 };
 
 struct AIPlacedObject {

@@ -85,9 +85,9 @@ DecoBuildResult AutoDecoEngine::buildAndApply(
     auto const& preset = StylePresets::get(options.style);
     auto const& cat = ObjectCatalog::get();
 
-    StylePalette palette = (aiPlan && aiPlan->hasPaletteOverride)
-        ? aiPlan->palette
-        : preset.palette;
+    StylePalette palette = options.customPalette
+        ? *options.customPalette
+        : ((aiPlan && aiPlan->hasPaletteOverride) ? aiPlan->palette : preset.palette);
 
     float dMult = densityFactor(options.density);
     float glowScaleMult = preset.glowScale;

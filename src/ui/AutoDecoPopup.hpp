@@ -41,8 +41,10 @@ protected:
     void onToggleAir(cocos2d::CCObject*);
     void onToggleTriggers(cocos2d::CCObject*);
     void onOpenAPIConfig(cocos2d::CCObject*);
+    void onPickColor(cocos2d::CCObject*);
     void onBuildDeco(cocos2d::CCObject*);
 
+    StylePalette currentPalette() const;
     void refreshStyleDisplay();
     void setStatus(std::string const& text, cocos2d::ccColor3B color = {255, 255, 255});
     void runFinishApply(AnalyzedLayout const& layout, std::optional<AIDecoPlan> const& aiPlan);

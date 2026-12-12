@@ -1,4 +1,4 @@
-# AutoDeco AI (Geode Mod for Geometry Dash 2.2081)
+# AutoDeco AI (Geode Mod for Geometry Dash 2.2091)
 
 Mod **AutoDeco AI** giúp tự động trang trí (Auto-Deco) layout trong Geometry Dash Level Editor cho **Android** và **PC (Windows)** bằng cơ chế **Hybrid AI**: kết hợp thuật toán phân tích cấu trúc cục bộ (nhanh, chạy offline) và tùy chọn gọi **Cloud AI API (Gemini / OpenAI / Custom)** để phối màu và đặt chi tiết nghệ thuật theo prompt!
 
@@ -56,7 +56,7 @@ cmake --build build
 
 - `src/main.cpp` — Hook `EditorUI::init` gắn nút **AI Deco** vào thanh công cụ Editor (`undo-menu` / `settings-menu`).
 - `src/deco/StylePresets.*` — Định nghĩa 8 phong cách màu sắc, độ phát sáng, tần suất chi tiết.
-- `src/deco/ObjectCatalog.*` — Quét động `ObjectToolbox::sharedState()->m_allKeys` ở runtime để chọn ID object thật trong GD 2.2081 & serialize object string.
+- `src/deco/ObjectCatalog.*` — Dựng mọi hình deco từ block cơ bản (ID 1) + serialize object string cho GD 2.2091.
 - `src/deco/LayoutAnalyzer.*` — Phân tích lưới 30x30, cạnh hở, cụm platform, gai, cổng và tóm tắt JSON cho AI.
 - `src/deco/AutoDecoEngine.*` — Bộ tổng hợp deco đa lớp + Color/Pulse trigger + UndoObject.
 - `src/ai/AIClient.*` — Gọi async API (Gemini / OpenAI / Custom) bằng `geode::utils::web` & `geode::async::TaskHolder`.

@@ -1,6 +1,7 @@
 #include "AutoDecoPopup.hpp"
 #include "../deco/AutoDecoEngine.hpp"
 #include "../deco/LayoutAnalyzer.hpp"
+#include <Geode/ui/ColorPickPopup.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <fmt/format.h>
 
@@ -19,6 +20,16 @@ CCSprite* makeColorSwatch(cocos2d::ccColor3B color) {
         spr->setScale(0.45f);
     }
     return spr;
+}
+
+// Swatch slots: 0=primary, 1=outline, 2=glow, 3=accent
+ColorChannelDef& swatchSlot(StylePalette& p, int idx) {
+    switch (idx) {
+        case 0: return p.primaryBlock;
+        case 1: return p.outline;
+        case 2: return p.glow;
+        default: return p.accent;
+    }
 }
 
 CCMenuItemToggler* createCheckboxRow(
@@ -231,10 +242,12 @@ bool AutoDecoPopup::init(EditorUI* editorUI) {
 
     CCSprite* swatches[4] = {m_swatchPrimary, m_swatchOutline, m_swatchGlow, m_swatchAccent};
     for (int i = 0; i < 4; ++i) {
-        if (swatches[i]) {
-            swatches[i]->setPosition({swX + i * 16.f, swY});
-            m_mainLayer->addChild(swatches[i]);
-        }
+        if (!swatches[i]) continue;
+        swatches[i]->setScale(0.55f);
+        auto* btn = CCMenuItemSpriteExtra::create(swatches[i], this, menu_selector(AutoDecoPopup::onPickColor));
+        btn->setTag(i);
+        btn->setPosition({swX + i * 22.f, swY});
+        menu->addChild(btn);
     }
 
     // ---- Options Grid ----
@@ -321,15 +334,38 @@ void AutoDecoPopup::onClose(CCObject* sender) {
     Popup::onClose(sender);
 }
 
+StylePalette AutoDecoPopup::currentPalette() const {
+    return m_options.customPalette ? *m_options.customPalette
+                                   : StylePresets::get(m_options.style).palette;
+}
+
+void AutoDecoPopup::onPickColor(CCObject* sender) {
+    int idx = static_cast<CCNode*>(sender)->getTag();
+    auto pal = currentPalette();
+    auto cur = swatchSlot(pal, idx).color;
+
+    auto* picker = ColorPickPopup::create(ccColor4B{cur.r, cur.g, cur.b, 255});
+    if (!picker) return;
+    Ref<AutoDecoPopup> selfRef = this;
+    picker->setCallback([selfRef, idx](ccColor4B const& c) {
+        auto p = selfRef->currentPalette();
+        swatchSlot(p, idx).color = {c.r, c.g, c.b};
+        selfRef->m_options.customPalette = p;
+        selfRef->refreshStyleDisplay();
+    });
+    picker->show();
+}
+
 void AutoDecoPopup::refreshStyleDisplay() {
     auto const& preset = StylePresets::get(m_options.style);
     if (m_styleNameLabel) m_styleNameLabel->setString(preset.displayName.c_str());
     if (m_styleDescLabel) m_styleDescLabel->setString(preset.subtitle.c_str());
 
-    if (m_swatchPrimary) m_swatchPrimary->setColor(preset.palette.primaryBlock.color);
-    if (m_swatchOutline) m_swatchOutline->setColor(preset.palette.outline.color);
-    if (m_swatchGlow)    m_swatchGlow->setColor(preset.palette.glow.color);
-    if (m_swatchAccent)  m_swatchAccent->setColor(preset.palette.accent.color);
+    auto pal = currentPalette();
+    if (m_swatchPrimary) m_swatchPrimary->setColor(pal.primaryBlock.color);
+    if (m_swatchOutline) m_swatchOutline->setColor(pal.outline.color);
+    if (m_swatchGlow)    m_swatchGlow->setColor(pal.glow.color);
+    if (m_swatchAccent)  m_swatchAccent->setColor(pal.accent.color);
 }
 
 void AutoDecoPopup::setStatus(std::string const& text, ccColor3B color) {
@@ -343,6 +379,7 @@ void AutoDecoPopup::onPrevStyle(CCObject*) {
     int count = static_cast<int>(DecoStyleId::Count);
     int idx = (static_cast<int>(m_options.style) - 1 + count) % count;
     m_options.style = static_cast<DecoStyleId>(idx);
+    m_options.customPalette.reset();
     refreshStyleDisplay();
 }
 
@@ -350,6 +387,7 @@ void AutoDecoPopup::onNextStyle(CCObject*) {
     int count = static_cast<int>(DecoStyleId::Count);
     int idx = (static_cast<int>(m_options.style) + 1) % count;
     m_options.style = static_cast<DecoStyleId>(idx);
+    m_options.customPalette.reset();
     refreshStyleDisplay();
 }
 
