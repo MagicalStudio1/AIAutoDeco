@@ -320,13 +320,13 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
     );
     m_statusLabel->setScale(0.75f);
     m_statusLabel->setColor({150, 205, 255});
-    m_statusLabel->setPosition({m_size.width * 0.5f, 70.f});
+    m_statusLabel->setPosition({m_size.width * 0.5f, 54.f});
     this->addChild(m_statusLabel);
 
     // ---- Build Button ----
     auto* buildSpr = glass::GlassButton::create("Build Deco!", "goldFont.fnt", "GJ_button_01.png", 0.9f);
     m_buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(DesignPanel::onBuildDeco));
-    m_buildBtn->setPosition({m_size.width * 0.5f, 34.f});
+    m_buildBtn->setPosition({m_size.width * 0.5f, 24.f});
     menu->addChild(m_buildBtn);
 
     refreshStyleDisplay();
