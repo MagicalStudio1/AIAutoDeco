@@ -12,10 +12,10 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     holder->ignoreAnchorPointForPosition(false);
 
     // Liquid-glass 9-slice texture shipped in resources/ (big and small variants)
-    bool small = std::min(w, h) < 60.f;
-    char const* file = small ? "antigravity.autodeco-ai/glass_s.png" : "antigravity.autodeco-ai/glass.png";
-    float size = small ? 48.f : 128.f;
-    float cap = small ? 14.f : 34.f;
+    bool isSmall = std::min(w, h) < 60.f;
+    char const* file = isSmall ? "antigravity.autodeco-ai/glass_s.png" : "antigravity.autodeco-ai/glass.png";
+    float size = isSmall ? 48.f : 128.f;
+    float cap = isSmall ? 14.f : 34.f;
     auto* bg = CCScale9Sprite::create(file, CCRect{0, 0, size, size}, CCRect{cap, cap, size - 2 * cap, size - 2 * cap});
     if (!bg) {
         bg = CCScale9Sprite::create("square02_001.png");
