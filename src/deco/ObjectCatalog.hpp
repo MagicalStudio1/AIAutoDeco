@@ -7,19 +7,20 @@ namespace autodeco {
 
 /**
  * Dynamically resolved Geometry Dash object IDs from ObjectToolbox::sharedState().
- * Guaranteed to use only IDs that actually exist in the running GD 2.2081 build.
+ * Uses only the basic block (ID 1) so it renders identically on every GD build.
  */
 struct ObjectCatalog {
-    int solidFillBlock = 211;      // Colorable 30x30 fill square (no hitbox)
-    int innerDetailBlock = 211;    // Inner grid/detail tile
-    int bevelLine = 504;           // Thin line / outline segment
-    int cornerBracket = 504;       // Corner / edge accent
-    int edgeGlow = 503;            // Directional glow strip / corner glow
-    int radialGlow = 1888;         // Soft circular glow orb
-    int gradientBlock = 503;       // Gradient fade block
-    int starDeco = 1764;           // Sparkle / star / dot accent
-    int sawDeco = 88;              // Decorative spinning gear/saw (BG)
-    int techGrid = 211;            // Tech grid / pattern tile
+    // All shapes use the basic block (ID 1); see AutoDecoEngine for how they are shaped.
+    int solidFillBlock = 1;
+    int innerDetailBlock = 1;
+    int bevelLine = 1;
+    int cornerBracket = 1;
+    int edgeGlow = 1;
+    int radialGlow = 1;
+    int gradientBlock = 1;
+    int starDeco = 1;
+    int sawDeco = 1;
+    int techGrid = 1;
 
     static constexpr int TRIGGER_COLOR = 899;
     static constexpr int TRIGGER_PULSE = 1006;

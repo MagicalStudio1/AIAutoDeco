@@ -142,224 +142,130 @@ DecoBuildResult AutoDecoEngine::buildAndApply(
         occupiedCells.insert(LayoutAnalyzer::packGrid(cell.gx, cell.gy));
     }
 
-    // 2. Decorate solid blocks (base fill + inner pattern + exposed edges + edge glow)
+    // Every shape is the basic 30x30 block, stretched/rotated/recolored.
+    auto shape = [&](float x, float y, float w, float h, float rot, int ch, int ch2, int z, int zo) {
+        builder.addObject({
+            .id = cat.solidFillBlock,
+            .x = x,
+            .y = y,
+            .rotation = rot,
+            .scaleX = w / 30.f,
+            .scaleY = h / 30.f,
+            .color1 = ch,
+            .color2 = ch2,
+            .zLayer = z,
+            .zOrder = zo,
+            .noTouch = true
+        });
+    };
+    auto diamond = [&](float x, float y, float size, int ch, int z, int zo) {
+        shape(x, y, size, size, 45.f, ch, ch, z, zo);
+    };
+
+    float edgeT = (options.style == DecoStyleId::Minimal) ? 2.5f : 4.f;
+    float glowT1 = 9.f * glowScaleMult;
+    float glowT2 = 22.f * glowScaleMult;
+
+    // 2. Solid blocks: flat tile panel + crisp outline + inner bevel + outward glow
     for (auto const& cell : layout.blocks) {
         uint32_t h = hashCoord(cell.gx, cell.gy, static_cast<int>(options.style));
 
-        // Base colorable block fill (behind gameplay outline on B1)
-        builder.addObject({
-            .id = cat.solidFillBlock,
-            .x = cell.x,
-            .y = cell.y,
-            .rotation = cell.isSlope ? cell.rotation : 0.f,
-            .scale = cell.isSlope ? 0.72f : 0.96f,
-            .color1 = CH_PRIMARY,
-            .color2 = CH_SECONDARY,
-            .zLayer = 3, // B1
-            .zOrder = -4,
-            .noTouch = true
-        });
-
-        // Inner detail layer (checker / tech grid / bevels)
-        float innerChance = preset.detailFrequency * dMult;
-        float roll = static_cast<float>(h % 100) / 100.f;
-
-        if (!cell.isSlope && roll < innerChance) {
-            bool useTech = preset.addInnerGrid || (options.style == DecoStyleId::Core);
-            builder.addObject({
-                .id = useTech ? cat.techGrid : cat.innerDetailBlock,
-                .x = cell.x,
-                .y = cell.y,
-                .rotation = static_cast<float>((h % 4) * 90),
-                .scale = useTech ? 0.78f : 0.56f,
-                .color1 = CH_SECONDARY,
-                .color2 = CH_ACCENT,
-                .zLayer = 3, // B1
-                .zOrder = -2,
-                .noTouch = true
-            });
-
-            // Overdetail / Core extra inner dot or small rotating micro-gear
-            if ((options.style == DecoStyleId::Core || options.style == DecoStyleId::CyberTech) && (h % 3 == 0)) {
-                builder.addObject({
-                    .id = cat.starDeco,
-                    .x = cell.x,
-                    .y = cell.y,
-                    .scale = 0.35f,
-                    .color1 = CH_ACCENT,
-                    .zLayer = 3,
-                    .zOrder = -1,
-                    .noTouch = true
-                });
-            }
-        }
-
         if (cell.isSlope) {
-            if (options.addGlow) {
-                builder.addObject({
-                    .id = cat.radialGlow,
-                    .x = cell.x,
-                    .y = cell.y,
-                    .scale = 0.85f * glowScaleMult,
-                    .color1 = CH_GLOW,
-                    .zLayer = -1, // B3
-                    .zOrder = -2,
-                    .noTouch = true
-                });
-            }
+            if (options.addGlow) diamond(cell.x, cell.y, 26.f * glowScaleMult, CH_GLOW, -1, -2);
             continue;
         }
 
-        // Exposed edges: crisp outline strip + optional bevel + directional glow
-        auto emitEdge = [&](float ox, float oy, float rot, float glowRot) {
-            builder.addObject({
-                .id = cat.bevelLine,
-                .x = cell.x + ox,
-                .y = cell.y + oy,
-                .rotation = rot,
-                .scaleX = 0.98f,
-                .scaleY = (options.style == DecoStyleId::Minimal) ? 0.45f : 0.72f,
-                .color1 = CH_OUTLINE,
-                .color2 = CH_ACCENT,
-                .zLayer = 5, // T1
-                .zOrder = 4,
-                .noTouch = true
-            });
+        // Tile panel over the original block (inset so the grid stays visible)
+        shape(cell.x, cell.y, 27.f, 27.f, 0.f, CH_PRIMARY, CH_PRIMARY, 5, -2);
 
-            if (preset.addBevelLines && options.density != DecoDensity::Low) {
-                builder.addObject({
-                    .id = cat.bevelLine,
-                    .x = cell.x + ox * 0.72f,
-                    .y = cell.y + oy * 0.72f,
-                    .rotation = rot,
-                    .scaleX = 0.78f,
-                    .scaleY = 0.32f,
-                    .color1 = CH_ACCENT,
-                    .zLayer = 5,
-                    .zOrder = 2,
-                    .noTouch = true
-                });
+        // Inner detail: small diamond or tech square in the tile center
+        float innerChance = std::min(1.f, preset.detailFrequency * dMult);
+        float roll = static_cast<float>(h % 100) / 100.f;
+        if (roll < innerChance) {
+            bool useTech = preset.addInnerGrid || (options.style == DecoStyleId::Core);
+            if (useTech) {
+                shape(cell.x, cell.y, 14.f, 14.f, 0.f, CH_SECONDARY, CH_SECONDARY, 5, -1);
+                shape(cell.x, cell.y, 6.f, 6.f, 0.f, CH_ACCENT, CH_ACCENT, 5, 0);
+            } else {
+                diamond(cell.x, cell.y, 12.f, CH_SECONDARY, 5, -1);
             }
+        }
 
-            if (options.addGlow) {
-                builder.addObject({
-                    .id = cat.edgeGlow,
-                    .x = cell.x + ox * 1.15f,
-                    .y = cell.y + oy * 1.15f,
-                    .rotation = glowRot,
-                    .scale = 0.80f * glowScaleMult,
-                    .color1 = CH_GLOW,
-                    .zLayer = -1, // B3
-                    .zOrder = -3,
-                    .noTouch = true
-                });
-            }
+        struct Face { int nx; int ny; bool exposed; };
+        Face faces[4] = {
+            {0,  1, cell.exposedTop},
+            {0, -1, cell.exposedBottom},
+            {-1, 0, cell.exposedLeft},
+            {1,  0, cell.exposedRight},
         };
 
-        if (cell.exposedTop)    emitEdge(0.f,  13.5f, 0.f,   0.f);
-        if (cell.exposedBottom) emitEdge(0.f, -13.5f, 180.f, 180.f);
-        if (cell.exposedLeft)   emitEdge(-13.5f, 0.f, -90.f, -90.f);
-        if (cell.exposedRight)  emitEdge( 13.5f, 0.f,  90.f,  90.f);
+        for (auto const& f : faces) {
+            if (!f.exposed) continue;
+            bool horiz = (f.ny != 0);
+            float nx = static_cast<float>(f.nx);
+            float ny = static_cast<float>(f.ny);
 
-        // Corner brackets / accent dots on exposed outer corners
+            // Crisp outline along the edge
+            float oOff = 15.f - edgeT * 0.5f;
+            shape(cell.x + nx * oOff, cell.y + ny * oOff,
+                  horiz ? 30.f : edgeT, horiz ? edgeT : 30.f, 0.f,
+                  CH_OUTLINE, CH_OUTLINE, 5, 4);
+
+            // Thin accent bevel just inside the outline
+            if (preset.addBevelLines && options.density != DecoDensity::Low) {
+                float bOff = 15.f - edgeT - 2.f;
+                shape(cell.x + nx * bOff, cell.y + ny * bOff,
+                      horiz ? 22.f : 1.5f, horiz ? 1.5f : 22.f, 0.f,
+                      CH_ACCENT, CH_ACCENT, 5, 3);
+            }
+
+            // Outward glow (two layers = soft falloff)
+            if (options.addGlow) {
+                shape(cell.x + nx * (15.f + glowT1 * 0.5f), cell.y + ny * (15.f + glowT1 * 0.5f),
+                      horiz ? 30.f : glowT1, horiz ? glowT1 : 30.f, 0.f,
+                      CH_GLOW, CH_GLOW, -1, -3);
+                shape(cell.x + nx * (15.f + glowT2 * 0.5f), cell.y + ny * (15.f + glowT2 * 0.5f),
+                      horiz ? 30.f : glowT2, horiz ? glowT2 : 30.f, 0.f,
+                      CH_GLOW, CH_GLOW, -3, -4);
+            }
+        }
+
+        // Accent dots on exposed outer corners
         if (preset.addCornerBrackets) {
-            auto emitCorner = [&](float cx, float cy) {
-                builder.addObject({
-                    .id = cat.starDeco,
-                    .x = cell.x + cx,
-                    .y = cell.y + cy,
-                    .scale = 0.28f,
-                    .color1 = CH_ACCENT,
-                    .zLayer = 5,
-                    .zOrder = 6,
-                    .noTouch = true
-                });
+            auto corner = [&](float cx, float cy) {
+                diamond(cell.x + cx, cell.y + cy, 7.f, CH_ACCENT, 5, 6);
             };
-            if (cell.exposedTop && cell.exposedLeft)     emitCorner(-12.f,  12.f);
-            if (cell.exposedTop && cell.exposedRight)    emitCorner( 12.f,  12.f);
-            if (cell.exposedBottom && cell.exposedLeft)  emitCorner(-12.f, -12.f);
-            if (cell.exposedBottom && cell.exposedRight) emitCorner( 12.f, -12.f);
+            if (cell.exposedTop && cell.exposedLeft)     corner(-14.f,  14.f);
+            if (cell.exposedTop && cell.exposedRight)    corner( 14.f,  14.f);
+            if (cell.exposedBottom && cell.exposedLeft)  corner(-14.f, -14.f);
+            if (cell.exposedBottom && cell.exposedRight) corner( 14.f, -14.f);
         }
     }
 
-    // 3. Cluster-level ambient glow & big structural silhouettes
+    // 3. Cluster accents: soft backdrop tint + corner markers behind large platforms
     if (options.addGlow) {
         for (auto const& cl : layout.clusters) {
+            if (cl.cellCount < 4) continue;
             float midX = (cl.minX + cl.maxX) * 0.5f;
             float midY = (cl.minY + cl.maxY) * 0.5f;
-            float spanX = std::max(30.f, (cl.maxX - cl.minX) + 30.f);
-            float spanY = std::max(30.f, (cl.maxY - cl.minY) + 30.f);
-
-            if (cl.cellCount >= 3) {
-                builder.addObject({
-                    .id = cat.radialGlow,
-                    .x = midX,
-                    .y = midY,
-                    .scaleX = std::clamp(spanX / 52.f, 1.0f, 4.5f) * glowScaleMult,
-                    .scaleY = std::clamp(spanY / 52.f, 1.0f, 4.5f) * glowScaleMult,
-                    .color1 = CH_GLOW,
-                    .zLayer = -3, // B4
-                    .zOrder = -5,
-                    .noTouch = true
-                });
-            }
-
-            // Optional decorative rotating saw/gear anchored behind large clusters
-            if (preset.addSaws && cl.cellCount >= 4 && options.addAirDeco) {
-                builder.addObject({
-                    .id = cat.sawDeco,
-                    .x = midX,
-                    .y = midY,
-                    .scale = std::clamp(0.95f * dMult, 0.7f, 1.6f),
-                    .color1 = CH_SECONDARY,
-                    .color2 = CH_ACCENT,
-                    .zLayer = -3, // B4
-                    .zOrder = -2,
-                    .noTouch = true
-                });
+            if (preset.addSaws && options.addAirDeco) {
+                shape(midX, midY, 46.f * dMult, 46.f * dMult, 45.f, CH_SECONDARY, CH_ACCENT, -3, -2);
             }
         }
     }
 
-    // 4. Hazard & Portal/Orb halos
+    // 4. Hazard & portal/orb halos
     if (options.addGlow) {
         for (auto const& haz : layout.hazards) {
-            builder.addObject({
-                .id = cat.radialGlow,
-                .x = haz.x,
-                .y = haz.y,
-                .scale = 0.75f * glowScaleMult,
-                .color1 = CH_ACCENT,
-                .zLayer = -1, // B3
-                .zOrder = -1,
-                .noTouch = true
-            });
+            diamond(haz.x, haz.y, 34.f * glowScaleMult, CH_ACCENT, -1, -1);
         }
         for (auto const& port : layout.portalsAndOrbs) {
-            builder.addObject({
-                .id = cat.radialGlow,
-                .x = port.x,
-                .y = port.y,
-                .scale = 1.45f * glowScaleMult,
-                .color1 = CH_GLOW,
-                .zLayer = -3, // B4
-                .zOrder = -1,
-                .noTouch = true
-            });
-            builder.addObject({
-                .id = cat.starDeco,
-                .x = port.x,
-                .y = port.y,
-                .scale = 0.55f,
-                .color1 = CH_ACCENT,
-                .zLayer = -1,
-                .zOrder = 0,
-                .noTouch = true
-            });
+            diamond(port.x, port.y, 56.f * glowScaleMult, CH_GLOW, -3, -1);
+            diamond(port.x, port.y, 28.f * glowScaleMult, CH_ACCENT, -1, 0);
         }
     }
 
-    // 5. Air & Background ambient deco (stars, gears, glow pillars)
+    // 5. Air & background ambient deco (sparkles, soft diamonds)
     if (options.addAirDeco) {
         int stepGrid = (options.density == DecoDensity::High) ? 3 :
                        (options.density == DecoDensity::Low ? 6 : 4);
@@ -369,7 +275,6 @@ DecoBuildResult AutoDecoEngine::buildAndApply(
         int gyMin = static_cast<int>(std::floor((layout.minY - 60.f) / LayoutAnalyzer::GRID_SIZE));
         int gyMax = static_cast<int>(std::ceil((layout.maxY + 90.f) / LayoutAnalyzer::GRID_SIZE));
 
-        // Guard against huge empty ranges on sparse full-level scans
         size_t airCount = 0;
         constexpr size_t MAX_AIR_ITEMS = 220;
 
@@ -382,46 +287,20 @@ DecoBuildResult AutoDecoEngine::buildAndApply(
 
                 float wx = gx * LayoutAnalyzer::GRID_SIZE + 15.f + static_cast<float>(static_cast<int>(h % 17) - 8);
                 float wy = gy * LayoutAnalyzer::GRID_SIZE + 15.f + static_cast<float>(static_cast<int>((h >> 4) % 17) - 8);
+                if (wy < 15.f) continue;
+
+                float rnd = static_cast<float>((h >> 8) % 10) / 10.f;
 
                 if (preset.addStars && (h % 3 != 0)) {
-                    builder.addObject({
-                        .id = cat.starDeco,
-                        .x = wx,
-                        .y = wy,
-                        .rotation = static_cast<float>(h % 360),
-                        .scale = 0.28f + 0.35f * static_cast<float>((h >> 8) % 10) / 10.f,
-                        .color1 = (h % 2 == 0) ? CH_ACCENT : CH_GLOW,
-                        .zLayer = -5, // B5
-                        .zOrder = -3,
-                        .noTouch = true
-                    });
+                    diamond(wx, wy, 6.f + 10.f * rnd, (h % 2 == 0) ? CH_ACCENT : CH_GLOW, -5, -3);
                     ++airCount;
                 } else if (options.addGlow) {
-                    builder.addObject({
-                        .id = cat.radialGlow,
-                        .x = wx,
-                        .y = wy,
-                        .scale = (1.1f + 0.8f * static_cast<float>((h >> 5) % 10) / 10.f) * glowScaleMult,
-                        .color1 = CH_GLOW,
-                        .zLayer = -5, // B5
-                        .zOrder = -6,
-                        .noTouch = true
-                    });
+                    diamond(wx, wy, (26.f + 26.f * rnd) * glowScaleMult, CH_GLOW, -5, -6);
                     ++airCount;
                 }
 
                 if (preset.addSaws && (h % 11 == 0)) {
-                    builder.addObject({
-                        .id = cat.sawDeco,
-                        .x = wx,
-                        .y = wy,
-                        .scale = 0.65f,
-                        .color1 = CH_SECONDARY,
-                        .color2 = CH_ACCENT,
-                        .zLayer = -5, // B5
-                        .zOrder = -4,
-                        .noTouch = true
-                    });
+                    shape(wx, wy, 22.f, 22.f, static_cast<float>(h % 45), CH_SECONDARY, CH_ACCENT, -5, -4);
                     ++airCount;
                 }
             }
@@ -434,22 +313,17 @@ DecoBuildResult AutoDecoEngine::buildAndApply(
         for (auto const& aiObj : aiPlan->extraObjects) {
             float clampedX = std::clamp(aiObj.x, layout.minX - pad, layout.maxX + pad);
             float clampedY = std::clamp(aiObj.y, std::max(15.f, layout.minY - pad), layout.maxY + pad);
-            int objID = cat.resolveKind(aiObj.kind);
             int ch = mapColorSlot(aiObj.colorSlot);
             int zL = std::clamp(aiObj.zLayer, -5, 9);
+            float sc = std::clamp(aiObj.scale, 0.2f, 3.5f);
 
-            builder.addObject({
-                .id = objID,
-                .x = clampedX,
-                .y = clampedY,
-                .rotation = aiObj.rotation,
-                .scale = std::clamp(aiObj.scale, 0.2f, 3.5f),
-                .color1 = ch,
-                .color2 = CH_ACCENT,
-                .zLayer = zL,
-                .zOrder = -2,
-                .noTouch = true
-            });
+            float w = 30.f * sc, hgt = 30.f * sc, rot = aiObj.rotation;
+            if (aiObj.kind == "glow") { w = hgt = 34.f * sc; rot += 45.f; }
+            else if (aiObj.kind == "star" || aiObj.kind == "orb") { w = hgt = 10.f * sc; rot += 45.f; }
+            else if (aiObj.kind == "line") { w = 60.f * sc; hgt = 3.f; }
+            else if (aiObj.kind == "gear" || aiObj.kind == "saw") { w = hgt = 24.f * sc; rot += 45.f; }
+
+            shape(clampedX, clampedY, w, hgt, rot, ch, ch, zL, -2);
         }
     }
 

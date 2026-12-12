@@ -9,143 +9,12 @@ using namespace geode::prelude;
 
 namespace autodeco {
 
-namespace {
-std::string toLower(std::string_view sv) {
-    std::string out(sv);
-    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return out;
-}
-
-bool containsAny(std::string const& hay, std::initializer_list<char const*> needles) {
-    for (auto const* n : needles) {
-        if (hay.find(n) != std::string::npos) return true;
-    }
-    return false;
-}
-
-template <class KeyMap>
-int findBestFrameMatch(
-    KeyMap const& keys,
-    std::initializer_list<int> preferredIDs,
-    std::initializer_list<char const*> includeTerms,
-    std::initializer_list<char const*> excludeTerms
-) {
-    // First validate preferred classic IDs if they exist in ObjectToolbox and match expectations
-    for (int id : preferredIDs) {
-        auto it = keys.find(id);
-        if (it != keys.end()) {
-            auto lower = toLower(std::string(it->second));
-            if (!containsAny(lower, excludeTerms)) {
-                if (includeTerms.size() == 0 || containsAny(lower, includeTerms)) {
-                    return id;
-                }
-            }
-        }
-    }
-
-    // Fallback: scan ObjectToolbox for matching sprite frame names
-    for (auto const& [id, frame] : keys) {
-        if (id <= 0) continue;
-        auto lower = toLower(frame);
-        if (containsAny(lower, excludeTerms)) continue;
-        if (containsAny(lower, includeTerms)) {
-            return id;
-        }
-    }
-
-    // Final safe fallback: return first preferred ID that exists at all
-    for (int id : preferredIDs) {
-        if (keys.find(id) != keys.end()) return id;
-    }
-    return 211;
-}
-} // namespace
+namespace {}
 
 ObjectCatalog const& ObjectCatalog::get() {
+    // Every deco shape is built from the basic 30x30 block (ID 1), which exists in every GD
+    // version. The engine stretches / rotates / recolors it, so no guessed IDs are needed.
     static ObjectCatalog catalog;
-    static bool initialized = false;
-
-    if (!initialized) {
-        initialized = true;
-        if (auto* toolbox = ObjectToolbox::sharedState()) {
-            auto const& keys = toolbox->m_allKeys;
-            if (!keys.empty()) {
-                catalog.solidFillBlock = findBestFrameMatch(
-                    keys,
-                    { 211, 1886, 467 },
-                    { "d_square", "square_c", "block_c", "d_block", "211" },
-                    { "spike", "saw", "portal", "trigger", "coin" }
-                );
-                catalog.innerDetailBlock = findBestFrameMatch(
-                    keys,
-                    { 467, 468, 211 },
-                    { "d_grid", "d_tile", "d_square", "detail" },
-                    { "spike", "saw", "portal", "trigger" }
-                );
-                catalog.bevelLine = findBestFrameMatch(
-                    keys,
-                    { 504, 1753, 505, 211 },
-                    { "d_line", "rod", "edge", "outline", "plank" },
-                    { "spike", "saw", "portal", "trigger", "glow" }
-                );
-                catalog.cornerBracket = findBestFrameMatch(
-                    keys,
-                    { 505, 504, 211 },
-                    { "corner", "d_line", "rod" },
-                    { "spike", "saw", "portal", "trigger" }
-                );
-                catalog.edgeGlow = findBestFrameMatch(
-                    keys,
-                    { 503, 1888, 1011 },
-                    { "glow", "gradient" },
-                    { "spike", "saw", "portal", "trigger" }
-                );
-                catalog.radialGlow = findBestFrameMatch(
-                    keys,
-                    { 1888, 1887, 503 },
-                    { "glow_0", "circle", "glow" },
-                    { "spike", "saw", "portal", "trigger", "line" }
-                );
-                catalog.gradientBlock = findBestFrameMatch(
-                    keys,
-                    { 503, 1011, 1888 },
-                    { "gradient", "glow" },
-                    { "spike", "saw", "portal", "trigger" }
-                );
-                catalog.starDeco = findBestFrameMatch(
-                    keys,
-                    { 1764, 1765, 1766, 914 },
-                    { "star", "spark", "dot", "d_ball", "circle_02" },
-                    { "spike", "saw", "portal", "trigger", "coin" }
-                );
-                catalog.sawDeco = findBestFrameMatch(
-                    keys,
-                    { 1705, 1706, 678, 88 },
-                    { "d_gear", "gear", "saw" },
-                    { "portal", "trigger" }
-                );
-                catalog.techGrid = findBestFrameMatch(
-                    keys,
-                    { 468, 469, 211 },
-                    { "grid", "tech", "pixel", "d_square" },
-                    { "spike", "saw", "portal", "trigger" }
-                );
-
-                log::info(
-                    "AutoDeco ObjectCatalog resolved: fill={}, bevel={}, edgeGlow={}, radialGlow={}, star={}, saw={}",
-                    catalog.solidFillBlock,
-                    catalog.bevelLine,
-                    catalog.edgeGlow,
-                    catalog.radialGlow,
-                    catalog.starDeco,
-                    catalog.sawDeco
-                );
-            }
-        }
-    }
-
     return catalog;
 }
 
@@ -165,8 +34,9 @@ void ObjectStringBuilder::addObject(ObjProps const& p) {
     if (p.flipY) m_buf += ",5,1";
     if (std::abs(p.rotation) > 0.01f) m_buf += fmt::format(",6,{:.1f}", p.rotation);
     if (p.editorLayer > 0) m_buf += fmt::format(",20,{}", p.editorLayer);
+    int c2 = (p.color2 > 0) ? p.color2 : p.color1;
     if (p.color1 > 0) m_buf += fmt::format(",21,{}", p.color1);
-    if (p.color2 > 0) m_buf += fmt::format(",22,{}", p.color2);
+    if (c2 > 0) m_buf += fmt::format(",22,{}", c2);
     if (p.zLayer != 0) m_buf += fmt::format(",24,{}", p.zLayer);
     if (p.zOrder != 0) m_buf += fmt::format(",25,{}", p.zOrder);
     if (std::abs(p.scale - 1.0f) > 0.01f) m_buf += fmt::format(",32,{:.3f}", p.scale);
