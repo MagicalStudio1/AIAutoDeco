@@ -35,21 +35,29 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
 
     float r = std::min(std::min(w, h) * 0.5f, 12.f);
     float a = static_cast<float>(opacity) / 255.f;
+
+    // Pre-blend over the dark popup background and draw fully opaque.
+    // Translucent CCDrawNode fills rendered as solid white on some devices.
+    auto blend = [a](float c, float bg, float amt) {
+        float t = c * amt + bg * (1.f - amt);
+        return std::clamp(t, 0.f, 1.f);
+    };
+    const float bgR = 20.f / 255.f, bgG = 24.f / 255.f, bgB = 40.f / 255.f;
+    float cr = color.r / 255.f, cg = color.g / 255.f, cb = color.b / 255.f;
+    ccColor4F fill{blend(cr, bgR, a), blend(cg, bgG, a), blend(cb, bgB, a), 1.f};
+    ccColor4F sheen{blend(1.f, fill.r, 0.10f), blend(1.f, fill.g, 0.10f), blend(1.f, fill.b, 0.10f), 1.f};
+    ccColor4F rim{blend(1.f, fill.r, 0.30f), blend(1.f, fill.g, 0.30f), blend(1.f, fill.b, 0.30f), 1.f};
+
     auto* dn = CCDrawNode::create();
-
     auto pts = roundedPoints(w, h, r);
-    dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()),
-        ccColor4F{color.r / 255.f, color.g / 255.f, color.b / 255.f, a}, 0.f, ccColor4F{0, 0, 0, 0});
+    dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()), fill, 0.f, ccColor4F{0, 0, 0, 0});
 
-    // soft highlight over the top part (liquid-glass sheen)
     auto hi = roundedPoints(w - 6.f, h * 0.46f, std::min(r, h * 0.2f));
     for (auto& q : hi) { q.x += 3.f; q.y += h * 0.52f; }
-    dn->drawPolygon(hi.data(), static_cast<unsigned int>(hi.size()),
-        ccColor4F{1.f, 1.f, 1.f, 0.10f * a}, 0.f, ccColor4F{0, 0, 0, 0});
+    dn->drawPolygon(hi.data(), static_cast<unsigned int>(hi.size()), sheen, 0.f, ccColor4F{0, 0, 0, 0});
 
-    // rim light
     for (size_t i = 0; i < pts.size(); ++i) {
-        dn->drawSegment(pts[i], pts[(i + 1) % pts.size()], 0.7f, ccColor4F{1.f, 1.f, 1.f, 0.35f * a});
+        dn->drawSegment(pts[i], pts[(i + 1) % pts.size()], 0.7f, rim);
     }
 
     holder->addChild(dn);
