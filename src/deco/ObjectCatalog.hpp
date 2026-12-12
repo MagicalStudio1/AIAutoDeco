@@ -7,20 +7,20 @@ namespace autodeco {
 
 /**
  * Dynamically resolved Geometry Dash object IDs from ObjectToolbox::sharedState().
- * Uses only the basic block (ID 1) so it renders identically on every GD build.
+ * Uses only the flat square (ID 211).
  */
 struct ObjectCatalog {
-    // All shapes use the basic block (ID 1); see AutoDecoEngine for how they are shaped.
-    int solidFillBlock = 1;
-    int innerDetailBlock = 1;
-    int bevelLine = 1;
-    int cornerBracket = 1;
-    int edgeGlow = 1;
-    int radialGlow = 1;
-    int gradientBlock = 1;
-    int starDeco = 1;
-    int sawDeco = 1;
-    int techGrid = 1;
+    // All shapes use object 211 (flat 30x30 colorable square, no gradient/outline).
+    int solidFillBlock = 211;
+    int innerDetailBlock = 211;
+    int bevelLine = 211;
+    int cornerBracket = 211;
+    int edgeGlow = 211;
+    int radialGlow = 211;
+    int gradientBlock = 211;
+    int starDeco = 211;
+    int sawDeco = 211;
+    int techGrid = 211;
 
     static constexpr int TRIGGER_COLOR = 899;
     static constexpr int TRIGGER_PULSE = 1006;
@@ -52,6 +52,7 @@ public:
         bool noTouch = true;
         bool dontFade = false;
         bool dontEnter = false;
+        std::string hsv; // optional "HaSaVa0a0" for color 1 (enables HSV)
     };
 
     void addObject(ObjProps const& p);

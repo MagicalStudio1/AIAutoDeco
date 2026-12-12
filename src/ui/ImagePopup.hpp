@@ -20,7 +20,7 @@ protected:
 
     void onChoose(cocos2d::CCObject*);
     void onCycleWidth(cocos2d::CCObject*);
-    void onCycleColors(cocos2d::CCObject*);
+    void onCycleDetail(cocos2d::CCObject*);
     void onBuild(cocos2d::CCObject*);
     void setStatus(std::string const& text, cocos2d::ccColor3B color = {180, 235, 255});
 
@@ -30,7 +30,7 @@ protected:
     geode::async::TaskHolder<geode::utils::file::PickResult> m_picker;
 
     cocos2d::CCLabelBMFont* m_widthLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_colorsLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_detailLabel = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
 };
 

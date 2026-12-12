@@ -8,8 +8,18 @@ using namespace geode::prelude;
 namespace autodeco {
 
 namespace {
-constexpr int WIDTHS[] = {24, 32, 48, 64, 96};
-constexpr int COLORS[] = {3, 4, 6, 8, 12, 16};
+constexpr int WIDTHS[] = {32, 48, 64, 96, 128, 160};
+// Quantization step per channel: smaller = closer to the original colors (more objects)
+constexpr int STEPS[] = {32, 16, 8, 4};
+
+char const* detailName(int step) {
+    switch (step) {
+        case 32: return "Low";
+        case 16: return "Medium";
+        case 8:  return "High";
+        default: return "Max";
+    }
+}
 
 template <size_t N>
 int nextOf(int const (&arr)[N], int cur) {
@@ -33,7 +43,7 @@ ImagePopup* ImagePopup::create(EditorUI* editorUI) {
 bool ImagePopup::init(EditorUI* editorUI) {
     if (!Popup::init(360.f, 230.f, "GJ_square02.png")) return false;
     m_editorUI = editorUI;
-    this->setTitle("Image to Deco");
+    this->setTitle("Paste Image");
 
     auto* menu = CCMenu::create();
     menu->setPosition({0.f, 0.f});
@@ -53,19 +63,19 @@ bool ImagePopup::init(EditorUI* editorUI) {
     menu->addChild(wBtn);
     m_widthLabel = wSpr->m_label;
 
-    auto* cSpr = ButtonSprite::create(fmt::format("Colors: {}", m_opt.colors).c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.42f);
-    auto* cBtn = CCMenuItemSpriteExtra::create(cSpr, this, menu_selector(ImagePopup::onCycleColors));
+    auto* cSpr = ButtonSprite::create(fmt::format("Detail: {}", detailName(m_opt.step)).c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.42f);
+    auto* cBtn = CCMenuItemSpriteExtra::create(cSpr, this, menu_selector(ImagePopup::onCycleDetail));
     cBtn->setPosition({cx + 62.f, m_size.height - 112.f});
     menu->addChild(cBtn);
-    m_colorsLabel = cSpr->m_label;
+    m_detailLabel = cSpr->m_label;
 
-    m_statusLabel = CCLabelBMFont::create("Pick a PNG/JPG, then press Build.", "chatFont.fnt");
+    m_statusLabel = CCLabelBMFont::create("Pick a PNG/JPG, then press Paste.", "chatFont.fnt");
     m_statusLabel->setScale(0.75f);
     m_statusLabel->setColor({180, 235, 255});
     m_statusLabel->setPosition({cx, 72.f});
     m_mainLayer->addChild(m_statusLabel);
 
-    auto* buildSpr = ButtonSprite::create("Build Art!", "goldFont.fnt", "GJ_button_01.png", 0.85f);
+    auto* buildSpr = ButtonSprite::create("Paste!", "goldFont.fnt", "GJ_button_01.png", 0.85f);
     auto* buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(ImagePopup::onBuild));
     buildBtn->setPosition({cx, 34.f});
     menu->addChild(buildBtn);
@@ -111,7 +121,7 @@ void ImagePopup::onChoose(CCObject*) {
                 return;
             }
             m_bytes = std::move(bytes).unwrap();
-            this->setStatus(fmt::format("Da chon anh ({} KB). Bam Build Art!", m_bytes.size() / 1024), {160, 255, 180});
+            this->setStatus(fmt::format("Da chon anh ({} KB). Bam Paste!", m_bytes.size() / 1024), {160, 255, 180});
         }
     );
 }
@@ -121,9 +131,9 @@ void ImagePopup::onCycleWidth(CCObject*) {
     if (m_widthLabel) m_widthLabel->setString(fmt::format("Width: {}", m_opt.cols).c_str());
 }
 
-void ImagePopup::onCycleColors(CCObject*) {
-    m_opt.colors = nextOf(COLORS, m_opt.colors);
-    if (m_colorsLabel) m_colorsLabel->setString(fmt::format("Colors: {}", m_opt.colors).c_str());
+void ImagePopup::onCycleDetail(CCObject*) {
+    m_opt.step = nextOf(STEPS, m_opt.step);
+    if (m_detailLabel) m_detailLabel->setString(fmt::format("Detail: {}", detailName(m_opt.step)).c_str());
 }
 
 void ImagePopup::onBuild(CCObject*) {
@@ -148,7 +158,7 @@ void ImagePopup::onBuild(CCObject*) {
     auto win = CCDirector::get()->getWinSize();
     auto center = lel->m_objectLayer->convertToNodeSpace({win.width * 0.5f, win.height * 0.5f});
 
-    auto art = buildPixelArt(img, m_opt, center.x, center.y, true);
+    auto art = buildPixelArt(img, m_opt, center.x, center.y);
     img->release();
 
     if (!art.ok) {
@@ -156,9 +166,8 @@ void ImagePopup::onBuild(CCObject*) {
         return;
     }
 
-    for (size_t k = 0; k < art.palette.size(); ++k) {
-        AutoDecoEngine::setChannel(lel, m_opt.firstChannel + static_cast<int>(k), art.palette[k]);
-    }
+    // Base channel is pure red; each object's HSV turns it into the real pixel color
+    AutoDecoEngine::setChannel(lel, m_opt.baseChannel, {255, 0, 0});
 
     auto* created = lel->createObjectsFromString(art.objectString, true, true);
     if (!created || created->count() == 0) {

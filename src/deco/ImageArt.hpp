@@ -2,15 +2,14 @@
 
 #include <Geode/Geode.hpp>
 #include <string>
-#include <vector>
 
 namespace autodeco {
 
 struct PixelArtOptions {
-    int cols = 32;          // horizontal resolution in cells
-    int colors = 6;         // palette size after quantization
-    float cellPx = 6.f;     // world units per cell
-    int firstChannel = 101; // first color channel used for the palette
+    int cols = 64;           // horizontal resolution in cells
+    int step = 8;            // color quantization step per channel (smaller = more exact, more objects)
+    float cellPx = 7.5f;     // world units per cell (7.5 = 1/4 block)
+    int baseChannel = 100;   // color channel set to pure red; per-object HSV produces the real color
 };
 
 struct PixelArtResult {
@@ -18,17 +17,15 @@ struct PixelArtResult {
     std::string error;
     size_t objectCount = 0;
     std::string objectString;
-    std::vector<cocos2d::ccColor3B> palette; // palette[i] -> channel firstChannel + i
 };
 
-/// Turns a decoded image into merged rectangles built from the basic block.
-/// (centerX, centerY) is the world position of the art's center.
+/// Pastes an image into the level as flat colored squares (object 211), merging equal-colored
+/// neighbours into rectangles. (centerX, centerY) is the art's world center.
 PixelArtResult buildPixelArt(
     cocos2d::CCImage* img,
     PixelArtOptions const& opt,
     float centerX,
-    float centerY,
-    bool addTriggers
+    float centerY
 );
 
 } // namespace autodeco

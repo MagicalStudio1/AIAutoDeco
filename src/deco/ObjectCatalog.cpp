@@ -12,7 +12,7 @@ namespace autodeco {
 namespace {}
 
 ObjectCatalog const& ObjectCatalog::get() {
-    // Every deco shape is built from the basic 30x30 block (ID 1), which exists in every GD
+    // Every deco shape is built from the basic 30x30 block (ID 211), which exists in every GD
     // version. The engine stretches / rotates / recolors it, so no guessed IDs are needed.
     static ObjectCatalog catalog;
     return catalog;
@@ -42,6 +42,7 @@ void ObjectStringBuilder::addObject(ObjProps const& p) {
     if (std::abs(p.scale - 1.0f) > 0.01f) m_buf += fmt::format(",32,{:.3f}", p.scale);
     if (p.dontFade) m_buf += ",64,1";
     if (p.dontEnter) m_buf += ",67,1";
+    if (!p.hsv.empty()) m_buf += fmt::format(",41,1,43,{}", p.hsv);
     if (p.noTouch) m_buf += ",121,1";
     if (std::abs(p.scaleX - 1.0f) > 0.01f) m_buf += fmt::format(",128,{:.3f}", p.scaleX);
     if (std::abs(p.scaleY - 1.0f) > 0.01f) m_buf += fmt::format(",129,{:.3f}", p.scaleY);
