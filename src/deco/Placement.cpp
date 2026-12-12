@@ -1,5 +1,6 @@
 #include "Placement.hpp"
 #include <algorithm>
+#include <iterator>
 #include <fmt/format.h>
 #include <matjson.hpp>
 
@@ -66,6 +67,24 @@ size_t placeObjectsAtView(EditorUI* ui, std::string const& relativeObjects, bool
     auto win = CCDirector::get()->getWinSize();
     auto center = lel->m_objectLayer->convertToNodeSpace({win.width * 0.5f, win.height * 0.5f});
     return createObjectsAbsolute(ui, shiftObjectString(relativeObjects, center.x, std::max(center.y, 60.f)), selectAfter);
+}
+
+int maxObjectLimit() {
+    return Mod::get()->getSavedValue<int>("obj-limit", 60000);
+}
+
+void cycleMaxObjectLimit() {
+    static constexpr int LIMITS[] = {5000, 20000, 60000, 150000, 500000};
+    int cur = maxObjectLimit();
+    int next = LIMITS[0];
+    for (size_t i = 0; i < std::size(LIMITS); ++i) {
+        if (LIMITS[i] == cur) { next = LIMITS[(i + 1) % std::size(LIMITS)]; break; }
+    }
+    Mod::get()->setSavedValue<int>("obj-limit", next);
+}
+
+std::string maxObjectLimitText() {
+    return fmt::format("Limit: {}k", maxObjectLimit() / 1000);
 }
 
 std::vector<HistoryEntry> loadHistory() {

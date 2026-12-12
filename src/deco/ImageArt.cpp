@@ -136,7 +136,7 @@ PixelArtResult buildFromKeys(
         res.error = "Anh toan trong suot, khong co gi de ve.";
         return res;
     }
-    if (res.objectCount > 60000) {
+    if (res.objectCount > 500000) {
         res.error = fmt::format("Qua nhieu object ({}). Giam Res hoac Detail!", res.objectCount);
         return res;
     }

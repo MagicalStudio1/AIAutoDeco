@@ -22,6 +22,11 @@ struct HistoryEntry {
     std::string data; // object string around the origin
 };
 
+/// User-adjustable maximum number of objects per action (saved per account).
+int maxObjectLimit();
+void cycleMaxObjectLimit();
+std::string maxObjectLimitText();
+
 std::vector<HistoryEntry> loadHistory();
 void addHistory(HistoryEntry entry);
 void removeHistory(size_t index);

@@ -23,6 +23,7 @@ protected:
     void onPaste(cocos2d::CCObject*);
     void onHistory(cocos2d::CCObject*);
     void onDraw(cocos2d::CCObject*);
+    void onLimit(cocos2d::CCObject*);
     void setStatus(std::string const& text, cocos2d::ccColor3B color = {180, 235, 255});
 
     cocos2d::CCSize m_size{440.f, 290.f};
@@ -35,6 +36,7 @@ protected:
     cocos2d::CCLabelBMFont* m_detailLabel = nullptr;
     cocos2d::CCLabelBMFont* m_sizeLabel = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_limitLabel = nullptr;
 };
 
 class HistoryPopup : public geode::Popup {

@@ -269,6 +269,8 @@ void EffectsPanel::selectSubTab(int index) {
     m_sub = index;
     if (m_subTabs) m_subTabs->select(index);
     this->refreshSelectionLabel();
+    m_selLabel->setAnchorPoint({0.5f, 0.5f});
+    m_selLabel->setPosition({m_size.width * 0.5f, m_size.height - 84.f});
 
     if (m_content) m_content->removeFromParent();
     m_content = CCNode::create();
@@ -303,7 +305,9 @@ void EffectsPanel::selectSubTab(int index) {
             addCycle("Time", {"0.25", "0.5", "1", "2"}, 1);
             break;
         case 2:
-            break; // shapes are chosen from the grid
+            addCycle("Layers", {"2", "4", "6", "8"}, 1);
+            addCycle("Gap", {"1", "2", "3", "5"}, 1);
+            break;
         default:
             addCycle("Preset", {"Swing", "Float", "Spin"}, 0);
             addCycle("Count", {"4", "8", "16"}, 1);
@@ -318,7 +322,13 @@ void EffectsPanel::selectSubTab(int index) {
         int col = static_cast<int>(i % 3), row = static_cast<int>(i / 3);
         float x = cxm + (static_cast<float>(col) - 1.f) * 122.f;
         float y = m_size.height - 124.f - row * 36.f;
-        auto* spr = glass::GlassButton::create(fmt::format("{}: {}", c.name, c.options[c.index]).c_str(), 114, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.38f);
+        float bw = 114.f;
+        if (index == 2) {
+            x = (i == 0) ? 296.f : 396.f;
+            y = m_size.height - 84.f;
+            bw = 96.f;
+        }
+        auto* spr = ButtonSprite::create(fmt::format("{}: {}", c.name, c.options[c.index]).c_str(), bw, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.38f);
         auto* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(EffectsPanel::onCycle));
         btn->setTag(static_cast<int>(i));
         btn->setPosition({x, y});
@@ -356,6 +366,7 @@ void EffectsPanel::selectSubTab(int index) {
     h->setColor({175, 182, 205});
     h->setPosition({cxm, 110.f});
     m_content->addChild(h);
+    h->setVisible(index != 2);
 }
 
 void EffectsPanel::onCycle(CCObject* sender) {
@@ -439,15 +450,17 @@ void EffectsPanel::generateMoveRotate() {
 }
 
 void EffectsPanel::generateDepth() {
+    static constexpr int LAYERS[] = {2, 4, 6, 8};
+    static constexpr int GAPS[] = {1, 2, 3, 5};
     auto sel = getSelection(m_editorUI);
-    auto layers = layersFor(m_shape, 4, 3.f);
-    if (sel.objs.size() * layers.size() > 60000) {
-        this->setStatus("Qua nhieu object, chon it hon.", {190, 40, 50});
+    auto layers = layersFor(m_shape, LAYERS[cyc(0)], static_cast<float>(GAPS[cyc(1)]));
+    if (sel.objs.size() * layers.size() > static_cast<size_t>(maxObjectLimit())) {
+        this->setStatus(fmt::format("Qua Limit ({} object). Bam Limit o tab Art de tang.", sel.objs.size() * layers.size()), {255, 135, 125});
         return;
     }
     std::string out = buildLayers(m_editorUI, sel, layers);
     if (out.empty()) {
-        this->setStatus("Khong co object hop le!", {190, 40, 50});
+        this->setStatus("Khong co object hop le!", {255, 135, 125});
         return;
     }
     size_t c = createObjectsAbsolute(m_editorUI, out, false);
@@ -475,24 +488,27 @@ void EffectsPanel::build3DGrid(CCMenu* menu) {
         int c = i % 5, r = i / 5;
         bool on = (i == m_shape);
         auto* card = CCNode::create();
-        card->setContentSize({66.f, 40.f});
-        auto* plate = glass::rounded(66.f, 40.f, on ? ccColor3B{255, 255, 255} : ccColor3B{120, 130, 160}, on ? 110 : 40);
-        plate->setPosition({33.f, 20.f});
+        card->setContentSize({66.f, 36.f});
+        auto* plate = glass::rounded(66.f, 36.f, on ? ccColor3B{255, 255, 255} : ccColor3B{120, 130, 160}, on ? 110 : 40);
+        plate->setPosition({33.f, 18.f});
         card->addChild(plate);
         auto* icon = CCSprite::create((dir / ("icon_" + std::to_string(i) + ".png")).string().c_str());
         if (icon) {
             icon->setScale(28.f / 96.f);
-            icon->setPosition({33.f, 20.f});
+            icon->setPosition({33.f, 18.f});
             card->addChild(icon, 2);
         }
         auto* btn = CCMenuItemSpriteExtra::create(card, this, menu_selector(EffectsPanel::onShape));
         btn->setTag(i);
-        btn->setPosition({cx + (static_cast<float>(c) - 2.f) * 74.f, 172.f - static_cast<float>(r) * 46.f});
+        btn->setPosition({cx + (static_cast<float>(c) - 2.f) * 74.f, 172.f - static_cast<float>(r) * 44.f});
         menu->addChild(btn);
         (void)NAMES;
     }
     if (m_selLabel) {
-        m_selLabel->setString(fmt::format("3D: {}", m_shape >= 0 && m_shape < 15 ? NAMES[m_shape] : "").c_str());
+        m_selLabel->setAnchorPoint({0.f, 0.5f});
+        m_selLabel->setPosition({22.f, m_size.height - 84.f});
+        auto sel = getSelection(m_editorUI);
+        m_selLabel->setString(fmt::format("3D: {}  |  {} selected", NAMES[m_shape], sel.objs.size()).c_str());
     }
 }
 

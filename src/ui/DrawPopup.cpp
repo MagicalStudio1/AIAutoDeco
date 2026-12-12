@@ -434,6 +434,10 @@ void DrawPopup::onBuild(CCObject*) {
     }
     auto art = buildFromKeys(keys, cols, rows, cols * 3.5f, 1011, 0.f, 0.f);
     if (!art.ok) { this->setStatus(art.error); return; }
+    if (art.objectCount > static_cast<size_t>(maxObjectLimit())) {
+        this->setStatus(fmt::format("Qua Limit ({} object). Tang Limit o tab Art.", art.objectCount));
+        return;
+    }
 
     size_t n = placeObjectsAtView(m_editorUI, art.objectString);
     if (n == 0) { this->setStatus("Loi khi them object vao editor!"); return; }

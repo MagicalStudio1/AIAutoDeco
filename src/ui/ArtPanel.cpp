@@ -99,6 +99,12 @@ bool ArtPanel::init(EditorUI* editorUI) {
     drawBtn->setPosition({cx + 100.f, m_size.height - 105.f});
     menu->addChild(drawBtn);
 
+    auto* limSpr = glass::GlassButton::create(maxObjectLimitText().c_str(), 100, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.4f);
+    auto* limBtn = CCMenuItemSpriteExtra::create(limSpr, this, menu_selector(ArtPanel::onLimit));
+    limBtn->setPosition({cx + 120.f, 30.f});
+    menu->addChild(limBtn);
+    m_limitLabel = limSpr->m_label;
+
     auto* histSpr = glass::GlassButton::create("History", 70, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.4f);
     auto* histBtn = CCMenuItemSpriteExtra::create(histSpr, this, menu_selector(ArtPanel::onHistory));
     histBtn->setPosition({60.f, 30.f});
@@ -169,6 +175,11 @@ void ArtPanel::onDraw(CCObject*) {
     if (auto* pop = DrawPopup::create(m_editorUI)) pop->show();
 }
 
+void ArtPanel::onLimit(CCObject*) {
+    cycleMaxObjectLimit();
+    if (m_limitLabel) m_limitLabel->setString(maxObjectLimitText().c_str());
+}
+
 void ArtPanel::onHistory(CCObject*) {
     if (auto* pop = HistoryPopup::create(m_editorUI)) pop->show();
 }
@@ -191,6 +202,10 @@ void ArtPanel::onPaste(CCObject*) {
 
     if (!art.ok) {
         this->setStatus(art.error, {255, 135, 125});
+        return;
+    }
+    if (art.objectCount > static_cast<size_t>(maxObjectLimit())) {
+        this->setStatus(fmt::format("Qua Limit ({} object). Bam Limit de tang.", art.objectCount), {255, 135, 125});
         return;
     }
 
