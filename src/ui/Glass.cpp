@@ -1,9 +1,31 @@
 #include "Glass.hpp"
 #include <algorithm>
+#include <cmath>
+#include <vector>
 
 using namespace geode::prelude;
 
 namespace autodeco::glass {
+
+namespace {
+// Rounded-rect outline as a convex polygon (no texture files needed)
+std::vector<CCPoint> roundedPoints(float w, float h, float r) {
+    std::vector<CCPoint> p;
+    const int seg = 6;
+    const float pi = 3.14159265f;
+    auto arc = [&](float cx, float cy, float a0) {
+        for (int i = 0; i <= seg; ++i) {
+            float a = a0 + (pi / 2.f) * static_cast<float>(i) / seg;
+            p.push_back({cx + r * std::cos(a), cy + r * std::sin(a)});
+        }
+    };
+    arc(w - r, h - r, 0.f);
+    arc(r, h - r, pi / 2.f);
+    arc(r, r, pi);
+    arc(w - r, r, 1.5f * pi);
+    return p;
+}
+} // namespace
 
 CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     auto* holder = CCNode::create();
@@ -11,21 +33,26 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     holder->setAnchorPoint({0.5f, 0.5f});
     holder->ignoreAnchorPointForPosition(false);
 
-    // Liquid-glass 9-slice texture shipped in resources/ (big and small variants)
-    bool isSmall = std::min(w, h) < 60.f;
-    auto dir = Mod::get()->getResourcesDir();
-    std::string file = (dir / (isSmall ? "glass_s.png" : "glass.png")).string();
-    float size = isSmall ? 48.f : 128.f;
-    float cap = isSmall ? 14.f : 34.f;
-    auto* bg = CCScale9Sprite::create(file.c_str(), CCRect{0, 0, size, size}, CCRect{cap, cap, size - 2 * cap, size - 2 * cap});
-    if (!bg) {
-        bg = CCScale9Sprite::create("square02_001.png");
+    float r = std::min(std::min(w, h) * 0.5f, 12.f);
+    float a = static_cast<float>(opacity) / 255.f;
+    auto* dn = CCDrawNode::create();
+
+    auto pts = roundedPoints(w, h, r);
+    dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()),
+        ccColor4F{color.r / 255.f, color.g / 255.f, color.b / 255.f, a}, 0.f, ccColor4F{0, 0, 0, 0});
+
+    // soft highlight over the top part (liquid-glass sheen)
+    auto hi = roundedPoints(w - 6.f, h * 0.46f, std::min(r, h * 0.2f));
+    for (auto& q : hi) { q.x += 3.f; q.y += h * 0.52f; }
+    dn->drawPolygon(hi.data(), static_cast<unsigned int>(hi.size()),
+        ccColor4F{1.f, 1.f, 1.f, 0.10f * a}, 0.f, ccColor4F{0, 0, 0, 0});
+
+    // rim light
+    for (size_t i = 0; i < pts.size(); ++i) {
+        dn->drawSegment(pts[i], pts[(i + 1) % pts.size()], 0.7f, ccColor4F{1.f, 1.f, 1.f, 0.35f * a});
     }
-    bg->setContentSize({w, h});
-    bg->setColor(color);
-    bg->setOpacity(opacity);
-    bg->setPosition({w * 0.5f, h * 0.5f});
-    holder->addChild(bg);
+
+    holder->addChild(dn);
     return holder;
 }
 

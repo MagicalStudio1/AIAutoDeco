@@ -49,7 +49,7 @@ CCMenuItemToggler* createCheckboxRow(
     menu->addChild(toggler);
 
     auto* lbl = CCLabelBMFont::create(labelText, "bigFont.fnt");
-    lbl->setScale(0.42f);
+    lbl->setScale(0.36f);
     lbl->setColor({242, 245, 255});
     lbl->setAnchorPoint({0.f, 0.5f});
     lbl->setPosition({pos.x + 32.f, pos.y});
@@ -288,10 +288,10 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
 
     // Density stepper button
     auto* densTitle = CCLabelBMFont::create("Density:", "bigFont.fnt");
-    densTitle->setScale(0.42f);
+    densTitle->setScale(0.36f);
     densTitle->setColor({242, 245, 255});
     densTitle->setAnchorPoint({0.f, 0.5f});
-    densTitle->setPosition({col2X - 16.f, row3Y});
+    densTitle->setPosition({262.f, row3Y});
     this->addChild(densTitle);
 
     auto* densSpr = glass::GlassButton::create(
@@ -299,7 +299,7 @@ bool DesignPanel::init(EditorUI* editorUI, std::function<void()> close) {
         76, true, "bigFont.fnt", "GJ_button_04.png", 22.f, 0.42f
     );
     auto* densBtn = CCMenuItemSpriteExtra::create(densSpr, this, menu_selector(DesignPanel::onCycleDensity));
-    densBtn->setPosition({col2X + 108.f, row3Y});
+    densBtn->setPosition({380.f, row3Y});
     menu->addChild(densBtn);
     m_densityLabel = densSpr->m_label;
 
