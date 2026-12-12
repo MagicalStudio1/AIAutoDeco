@@ -25,8 +25,9 @@ bool containsAny(std::string const& hay, std::initializer_list<char const*> need
     return false;
 }
 
+template <class KeyMap>
 int findBestFrameMatch(
-    gd::map<int, gd::string> const& keys,
+    KeyMap const& keys,
     std::initializer_list<int> preferredIDs,
     std::initializer_list<char const*> includeTerms,
     std::initializer_list<char const*> excludeTerms
@@ -35,7 +36,7 @@ int findBestFrameMatch(
     for (int id : preferredIDs) {
         auto it = keys.find(id);
         if (it != keys.end()) {
-            auto lower = toLower(it->second);
+            auto lower = toLower(std::string(it->second));
             if (!containsAny(lower, excludeTerms)) {
                 if (includeTerms.size() == 0 || containsAny(lower, includeTerms)) {
                     return id;
