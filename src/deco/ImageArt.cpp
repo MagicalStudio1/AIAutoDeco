@@ -8,8 +8,8 @@ using namespace geode::prelude;
 namespace autodeco {
 
 namespace {
-// GD HSV string for a base color of pure red (h=0, s=1, v=1):
-// hue shift = target hue, saturation/value multipliers = target s/v.
+// GD HSV string for a WHITE base color (channel 1011): hue shift = target hue,
+// saturation is ADDED (flag 1) so white gains the target saturation, value is a multiplier.
 std::string hsvForRgb(int ri, int gi, int bi) {
     float r = ri / 255.f, g = gi / 255.f, b = bi / 255.f;
     float mx = std::max({r, g, b});
@@ -22,7 +22,7 @@ std::string hsvForRgb(int ri, int gi, int bi) {
         else h = std::fmod(60.f * ((r - g) / df) + 240.f, 360.f);
     }
     float s = (mx <= 0.f) ? 0.f : df / mx;
-    return fmt::format("{}a{:.3f}a{:.3f}a0a0", static_cast<int>(std::lround(h)), s, mx);
+    return fmt::format("{}a{:.3f}a{:.3f}a1a0", static_cast<int>(std::lround(h)), s, mx);
 }
 } // namespace
 
@@ -42,8 +42,8 @@ PixelArtResult buildPixelArt(CCImage* img, PixelArtOptions const& opt, float cx,
     int bpp = img->hasAlpha() ? 4 : 3;
     unsigned char const* data = img->getData();
 
-    int cols = std::clamp(opt.cols, 8, 256);
-    int rows = std::clamp(static_cast<int>(std::lround(static_cast<float>(srcH) * cols / srcW)), 1, 256);
+    int cols = std::clamp(opt.cols, 8, 640);
+    int rows = std::clamp(static_cast<int>(std::lround(static_cast<float>(srcH) * cols / srcW)), 1, 640);
     int step = std::clamp(opt.step, 1, 64);
 
     // 1. Box-average downscale, then quantize to a packed RGB key (-1 = transparent)
@@ -76,7 +76,7 @@ PixelArtResult buildPixelArt(CCImage* img, PixelArtOptions const& opt, float cx,
     // 2. Greedy rectangle merge of equal colors
     ObjectStringBuilder builder;
     std::vector<bool> used(key.size(), false);
-    float cp = opt.cellPx;
+    float cp = opt.artWidth / static_cast<float>(cols);
     int solidId = ObjectCatalog::get().solidFillBlock;
 
     for (int y = 0; y < rows; ++y) {
@@ -123,7 +123,7 @@ PixelArtResult buildPixelArt(CCImage* img, PixelArtOptions const& opt, float cx,
         res.error = "Anh toan trong suot, khong co gi de ve.";
         return res;
     }
-    if (res.objectCount > 8000) {
+    if (res.objectCount > 60000) {
         res.error = fmt::format("Qua nhieu object ({}). Giam Width hoac Detail!", res.objectCount);
         return res;
     }

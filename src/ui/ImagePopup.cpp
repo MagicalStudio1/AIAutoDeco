@@ -8,16 +8,27 @@ using namespace geode::prelude;
 namespace autodeco {
 
 namespace {
-constexpr int WIDTHS[] = {32, 48, 64, 96, 128, 160};
+constexpr int WIDTHS[] = {64, 128, 192, 256, 384, 512};
+constexpr int SIZES[] = {300, 600, 1200, 2400};
+
+char const* sizeName(int w) {
+    switch (w) {
+        case 300: return "Small";
+        case 600: return "Medium";
+        case 1200: return "Large";
+        default: return "Huge";
+    }
+}
 // Quantization step per channel: smaller = closer to the original colors (more objects)
-constexpr int STEPS[] = {32, 16, 8, 4};
+constexpr int STEPS[] = {32, 16, 8, 4, 2};
 
 char const* detailName(int step) {
     switch (step) {
         case 32: return "Low";
         case 16: return "Medium";
         case 8:  return "High";
-        default: return "Max";
+        case 4:  return "Max";
+        default: return "Exact";
     }
 }
 
@@ -57,17 +68,16 @@ bool ImagePopup::init(EditorUI* editorUI) {
     chooseBtn->setPosition({cx, m_size.height - 62.f});
     menu->addChild(chooseBtn);
 
-    auto* wSpr = ButtonSprite::create(fmt::format("Width: {}", m_opt.cols).c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.42f);
-    auto* wBtn = CCMenuItemSpriteExtra::create(wSpr, this, menu_selector(ImagePopup::onCycleWidth));
-    wBtn->setPosition({cx - 62.f, m_size.height - 112.f});
-    menu->addChild(wBtn);
-    m_widthLabel = wSpr->m_label;
-
-    auto* cSpr = ButtonSprite::create(fmt::format("Detail: {}", detailName(m_opt.step)).c_str(), 110, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.42f);
-    auto* cBtn = CCMenuItemSpriteExtra::create(cSpr, this, menu_selector(ImagePopup::onCycleDetail));
-    cBtn->setPosition({cx + 62.f, m_size.height - 112.f});
-    menu->addChild(cBtn);
-    m_detailLabel = cSpr->m_label;
+    auto makeCycle = [&](std::string const& text, float x, SEL_MenuHandler cb, CCLabelBMFont*& labelOut) {
+        auto* spr = ButtonSprite::create(text.c_str(), 96, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.38f);
+        auto* btn = CCMenuItemSpriteExtra::create(spr, this, cb);
+        btn->setPosition({x, m_size.height - 112.f});
+        menu->addChild(btn);
+        labelOut = spr->m_label;
+    };
+    makeCycle(fmt::format("Res: {}", m_opt.cols), cx - 104.f, menu_selector(ImagePopup::onCycleWidth), m_widthLabel);
+    makeCycle(fmt::format("Detail: {}", detailName(m_opt.step)), cx, menu_selector(ImagePopup::onCycleDetail), m_detailLabel);
+    makeCycle(fmt::format("Size: {}", sizeName(static_cast<int>(m_opt.artWidth))), cx + 104.f, menu_selector(ImagePopup::onCycleSize), m_sizeLabel);
 
     m_statusLabel = CCLabelBMFont::create("Pick a PNG/JPG, then press Paste.", "chatFont.fnt");
     m_statusLabel->setScale(0.75f);
@@ -128,7 +138,12 @@ void ImagePopup::onChoose(CCObject*) {
 
 void ImagePopup::onCycleWidth(CCObject*) {
     m_opt.cols = nextOf(WIDTHS, m_opt.cols);
-    if (m_widthLabel) m_widthLabel->setString(fmt::format("Width: {}", m_opt.cols).c_str());
+    if (m_widthLabel) m_widthLabel->setString(fmt::format("Res: {}", m_opt.cols).c_str());
+}
+
+void ImagePopup::onCycleSize(CCObject*) {
+    m_opt.artWidth = static_cast<float>(nextOf(SIZES, static_cast<int>(m_opt.artWidth)));
+    if (m_sizeLabel) m_sizeLabel->setString(fmt::format("Size: {}", sizeName(static_cast<int>(m_opt.artWidth))).c_str());
 }
 
 void ImagePopup::onCycleDetail(CCObject*) {
@@ -166,8 +181,6 @@ void ImagePopup::onBuild(CCObject*) {
         return;
     }
 
-    // Base channel is pure red; each object's HSV turns it into the real pixel color
-    AutoDecoEngine::setChannel(lel, m_opt.baseChannel, {255, 0, 0});
 
     auto* created = lel->createObjectsFromString(art.objectString, true, true);
     if (!created || created->count() == 0) {
@@ -180,7 +193,10 @@ void ImagePopup::onBuild(CCObject*) {
     lel->updateObjectColors(created);
     if (m_editorUI) {
         m_editorUI->deselectAll();
-        m_editorUI->selectObjects(created, true);
+        // Selecting tens of thousands of objects would freeze the editor
+        if (created->count() <= 3000) {
+            m_editorUI->selectObjects(created, true);
+        }
         m_editorUI->updateButtons();
     }
 

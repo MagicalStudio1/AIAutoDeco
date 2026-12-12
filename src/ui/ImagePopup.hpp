@@ -21,6 +21,7 @@ protected:
     void onChoose(cocos2d::CCObject*);
     void onCycleWidth(cocos2d::CCObject*);
     void onCycleDetail(cocos2d::CCObject*);
+    void onCycleSize(cocos2d::CCObject*);
     void onBuild(cocos2d::CCObject*);
     void setStatus(std::string const& text, cocos2d::ccColor3B color = {180, 235, 255});
 
@@ -31,6 +32,7 @@ protected:
 
     cocos2d::CCLabelBMFont* m_widthLabel = nullptr;
     cocos2d::CCLabelBMFont* m_detailLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_sizeLabel = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
 };
 

@@ -6,10 +6,10 @@
 namespace autodeco {
 
 struct PixelArtOptions {
-    int cols = 64;           // horizontal resolution in cells
-    int step = 8;            // color quantization step per channel (smaller = more exact, more objects)
-    float cellPx = 7.5f;     // world units per cell (7.5 = 1/4 block)
-    int baseChannel = 100;   // color channel set to pure red; per-object HSV produces the real color
+    int cols = 128;          // horizontal resolution in cells
+    int step = 8;            // color quantization step per channel (1 = exact, larger = fewer objects)
+    float artWidth = 600.f;  // total width of the pasted art in world units (30 = 1 block)
+    int baseChannel = 1011;  // GD's special white channel; per-object HSV produces the real color
 };
 
 struct PixelArtResult {
