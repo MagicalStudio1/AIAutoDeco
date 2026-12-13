@@ -9,22 +9,6 @@ namespace autodeco::glass {
 
 namespace {
 // Rounded-rect outline as a convex polygon (no texture files needed)
-std::vector<CCPoint> roundedPoints(float w, float h, float r) {
-    std::vector<CCPoint> p;
-    const int seg = 14;
-    const float pi = 3.14159265f;
-    auto arc = [&](float cx, float cy, float a0) {
-        for (int i = 0; i <= seg; ++i) {
-            float a = a0 + (pi / 2.f) * static_cast<float>(i) / seg;
-            p.push_back({cx + r * std::cos(a), cy + r * std::sin(a)});
-        }
-    };
-    arc(w - r, h - r, 0.f);
-    arc(r, h - r, pi / 2.f);
-    arc(r, r, pi);
-    arc(w - r, r, 1.5f * pi);
-    return p;
-}
 } // namespace
 
 CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
@@ -33,28 +17,42 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     holder->setAnchorPoint({0.5f, 0.5f});
     holder->ignoreAnchorPointForPosition(false);
 
-    float r = std::min(std::min(w, h) * 0.5f, 12.f);
-    float a = static_cast<float>(opacity) / 255.f;
+    const float r = std::min(std::min(w, h) * 0.5f, 12.f);
+    const float a = static_cast<float>(opacity) / 255.f;
 
-    // Pre-blend over the dark popup background and draw fully opaque.
-    // Translucent CCDrawNode fills rendered as solid white on some devices.
-    auto blend = [a](float c, float bg, float amt) {
-        float t = c * amt + bg * (1.f - amt);
-        return std::clamp(t, 0.f, 1.f);
-    };
+    // Pre-blend over the dark popup background and draw fully opaque
+    // (translucent CCDrawNode fills rendered as solid white on some devices).
+    auto mix = [](float x, float y, float t) { return std::clamp(x * t + y * (1.f - t), 0.f, 1.f); };
     const float bgR = 20.f / 255.f, bgG = 24.f / 255.f, bgB = 40.f / 255.f;
-    float cr = color.r / 255.f, cg = color.g / 255.f, cb = color.b / 255.f;
-    ccColor4F fill{blend(cr, bgR, a), blend(cg, bgG, a), blend(cb, bgB, a), 1.f};
+    ccColor4F fill{mix(color.r / 255.f, bgR, a), mix(color.g / 255.f, bgG, a), mix(color.b / 255.f, bgB, a), 1.f};
+    ccColor4F rim{mix(1.f, fill.r, 0.20f), mix(1.f, fill.g, 0.20f), mix(1.f, fill.b, 0.20f), 1.f};
+    ccColor4F sheen{mix(1.f, fill.r, 0.06f), mix(1.f, fill.g, 0.06f), mix(1.f, fill.b, 0.06f), 1.f};
 
     auto* dn = CCDrawNode::create();
-    // soft 1px edge (CCDrawNode has no anti-aliasing): a slightly larger, blended outline underneath
-    ccColor4F halo{(fill.r + bgR / 255.f) * 0.5f, (fill.g + bgG / 255.f) * 0.5f, (fill.b + bgB / 255.f) * 0.5f, 1.f};
-    auto edge = roundedPoints(w + 1.6f, h + 1.6f, r + 0.8f);
-    for (auto& q : edge) { q.x -= 0.8f; q.y -= 0.8f; }
-    dn->drawPolygon(edge.data(), static_cast<unsigned int>(edge.size()), halo, 0.f, ccColor4F{0, 0, 0, 0});
+    auto rect = [&](float x0, float y0, float x1, float y1, ccColor4F col) {
+        if (x1 <= x0 || y1 <= y0) return;
+        CCPoint v[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}};
+        dn->drawPolygon(v, 4, col, 0.f, ccColor4F{0, 0, 0, 0});
+    };
+    // Rounded rectangle = two overlapping rectangles + four corner discs.
+    // Discs are anti-aliased by CCDrawNode, so the corners come out smooth.
+    auto roundedRect = [&](float inset, ccColor4F col) {
+        float x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
+        float rr = std::max(0.f, r - inset);
+        rect(x0 + rr, y0, x1 - rr, y1, col);
+        rect(x0, y0 + rr, x1, y1 - rr, col);
+        if (rr > 0.f) {
+            dn->drawDot({x0 + rr, y0 + rr}, rr, col);
+            dn->drawDot({x1 - rr, y0 + rr}, rr, col);
+            dn->drawDot({x0 + rr, y1 - rr}, rr, col);
+            dn->drawDot({x1 - rr, y1 - rr}, rr, col);
+        }
+    };
 
-    auto pts = roundedPoints(w, h, r);
-    dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()), fill, 0.f, ccColor4F{0, 0, 0, 0});
+    roundedRect(0.f, rim);   // 1px lighter edge
+    roundedRect(1.f, fill);  // body
+    // faint sheen over the upper half, kept clear of the rounded corners
+    rect(r, h * 0.55f, w - r, h - 1.5f, sheen);
 
     holder->addChild(dn);
     return holder;
