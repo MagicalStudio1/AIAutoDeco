@@ -1,5 +1,6 @@
 #include "AgentPopup.hpp"
 #include "ArtPanel.hpp"
+#include "ChatPanel.hpp"
 #include "DesignPanel.hpp"
 #include "EffectsPanel.hpp"
 
@@ -25,7 +26,7 @@ bool AgentPopup::init(EditorUI* editorUI) {
     m_editorUI = editorUI;
 
     float cx = m_size.width * 0.5f;
-    m_tabs = glass::SegmentedTabs::create({"Design", "Art", "Effects"}, 124.f, 30.f, [this](int i) { this->selectTab(i); });
+    m_tabs = glass::SegmentedTabs::create({"Design", "Art", "Effects", "Chat"}, 96.f, 30.f, [this](int i) { this->selectTab(i); });
     m_tabs->setPosition({cx, m_size.height - 24.f});
     m_mainLayer->addChild(m_tabs, 10);
 
@@ -33,6 +34,7 @@ bool AgentPopup::init(EditorUI* editorUI) {
     m_panels[1] = ArtPanel::create(editorUI);
 
     m_panels[2] = EffectsPanel::create(editorUI);
+    m_panels[3] = ChatPanel::create(editorUI);
 
     for (auto* p : m_panels) p->retain();
     this->selectTab(0);
@@ -40,7 +42,7 @@ bool AgentPopup::init(EditorUI* editorUI) {
 }
 
 void AgentPopup::selectTab(int index) {
-    if (index == m_tab || index < 0 || index > 2) return;
+    if (index == m_tab || index < 0 || index > 3) return;
     if (m_tab >= 0) m_panels[m_tab]->removeFromParent();
     m_tab = index;
     m_mainLayer->addChild(m_panels[index]);

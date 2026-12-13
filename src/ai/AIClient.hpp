@@ -46,6 +46,15 @@ public:
         GridCallback cb
     );
 
+    using ChatCallback = std::function<void(std::string reply, std::string errorMsg)>;
+
+    /// Plain text chat. `history` holds (role, text) pairs with role "user" or "assistant".
+    void requestChat(
+        AIConfig const& cfg,
+        std::vector<std::pair<std::string, std::string>> const& history,
+        ChatCallback cb
+    );
+
     void cancel() {
         m_holder.cancel();
     }

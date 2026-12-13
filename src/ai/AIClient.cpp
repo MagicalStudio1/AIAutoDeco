@@ -450,4 +450,106 @@ void AIClient::requestObjectGrid(
     );
 }
 
+void AIClient::requestChat(
+    AIConfig const& cfg,
+    std::vector<std::pair<std::string, std::string>> const& history,
+    ChatCallback cb
+) {
+    if (cfg.apiKey.empty()) {
+        cb("", "Chua nhap API Key! Mo Design > API Config.");
+        return;
+    }
+    std::string sys =
+        "You help a Geometry Dash level designer decorate levels with the AutoDeco mod. "
+        "Answer briefly, in the same language as the user. Suggest concrete decoration ideas, "
+        "colors and shapes they can try with the mod's tools.";
+
+    web::WebRequest req;
+    req.timeout(asp::Duration::fromSecs(60));
+    req.header("Content-Type", "application/json");
+
+    std::string url;
+    bool isGemini = (cfg.provider == "Gemini");
+
+    if (isGemini) {
+        std::string model = cfg.model.empty() ? "gemini-2.5-flash" : cfg.model;
+        url = fmt::format("https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent", model);
+        req.header("x-goog-api-key", cfg.apiKey);
+
+        matjson::Value body = matjson::Value::object();
+        matjson::Value sysPart = matjson::Value::object();
+        sysPart["text"] = sys;
+        matjson::Value sysInst = matjson::Value::object();
+        sysInst["parts"] = std::vector<matjson::Value>{sysPart};
+        body["systemInstruction"] = sysInst;
+
+        std::vector<matjson::Value> contents;
+        for (auto const& [role, text] : history) {
+            matjson::Value part = matjson::Value::object();
+            part["text"] = text;
+            matjson::Value c = matjson::Value::object();
+            c["role"] = (role == "assistant") ? "model" : "user";
+            c["parts"] = std::vector<matjson::Value>{part};
+            contents.push_back(c);
+        }
+        body["contents"] = contents;
+        matjson::Value genCfg = matjson::Value::object();
+        genCfg["temperature"] = 0.7;
+        body["generationConfig"] = genCfg;
+        req.bodyJSON(body);
+    } else {
+        url = (cfg.provider == "Custom" && !cfg.customEndpoint.empty())
+            ? cfg.customEndpoint
+            : "https://api.openai.com/v1/chat/completions";
+        req.header("Authorization", fmt::format("Bearer {}", cfg.apiKey));
+
+        matjson::Value body = matjson::Value::object();
+        body["model"] = cfg.model.empty() ? "gpt-4o-mini" : cfg.model;
+        body["temperature"] = 0.7;
+
+        matjson::Value sysMsg = matjson::Value::object();
+        sysMsg["role"] = "system";
+        sysMsg["content"] = sys;
+        std::vector<matjson::Value> msgs{sysMsg};
+        for (auto const& [role, text] : history) {
+            matjson::Value m = matjson::Value::object();
+            m["role"] = (role == "assistant") ? "assistant" : "user";
+            m["content"] = text;
+            msgs.push_back(m);
+        }
+        body["messages"] = msgs;
+        req.bodyJSON(body);
+    }
+
+    m_holder.spawn(
+        "autodeco-ai-chat",
+        req.post(url),
+        [cb = std::move(cb), isGemini](web::WebResponse resp) mutable {
+            if (!resp.ok()) {
+                std::string bodyStr = resp.string().unwrapOr("");
+                cb("", fmt::format("API loi HTTP {} ({})", resp.code(),
+                    bodyStr.empty() ? std::string(resp.errorMessage()) : bodyStr.substr(0, 120)));
+                return;
+            }
+            auto jsonRes = resp.json();
+            if (!jsonRes) { cb("", "Phan hoi API khong phai JSON hop le."); return; }
+
+            matjson::Value root = jsonRes.unwrap();
+            std::string text;
+            if (isGemini) {
+                auto cands = root["candidates"].asArray();
+                if (cands && !cands.unwrap().empty()) {
+                    auto parts = cands.unwrap()[0]["content"]["parts"].asArray();
+                    if (parts && !parts.unwrap().empty()) text = parts.unwrap()[0]["text"].asString().unwrapOr("");
+                }
+            } else {
+                auto choices = root["choices"].asArray();
+                if (choices && !choices.unwrap().empty()) text = choices.unwrap()[0]["message"]["content"].asString().unwrapOr("");
+            }
+            if (text.empty()) { cb("", "AI tra ve noi dung rong."); return; }
+            cb(std::move(text), "");
+        }
+    );
+}
+
 } // namespace autodeco

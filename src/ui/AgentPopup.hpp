@@ -19,7 +19,7 @@ protected:
 
     EditorUI* m_editorUI = nullptr;
     int m_tab = -1;
-    cocos2d::CCNode* m_panels[3] = {nullptr, nullptr, nullptr};
+    cocos2d::CCNode* m_panels[4] = {nullptr, nullptr, nullptr, nullptr};
     glass::SegmentedTabs* m_tabs = nullptr;
 };
 
