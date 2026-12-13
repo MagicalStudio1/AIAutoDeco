@@ -476,6 +476,107 @@ void EffectsPanel::refresh3D(float) {
     this->selectSubTab(2);
 }
 
+// Draws a flat, shaded 3D-style block icon with CCDrawNode (no texture files).
+// Coordinates use a 48x48 design grid, scaled to about 20px.
+static CCNode* makeShapeIcon(int i) {
+    auto* dn = CCDrawNode::create();
+    const float s = 20.f / 48.f;
+    auto P = [s](float x, float y) { return CCPoint{(x - 24.f) * s, (24.f - y) * s}; };
+    auto C = [](int r, int g, int b) { return ccColor4F{r / 255.f, g / 255.f, b / 255.f, 1.f}; };
+    auto poly = [&](std::vector<std::pair<float, float>> pts, ccColor4F col) {
+        std::vector<CCPoint> v;
+        for (auto& q : pts) v.push_back(P(q.first, q.second));
+        dn->drawPolygon(v.data(), static_cast<unsigned int>(v.size()), col, 0.f, ccColor4F{0, 0, 0, 0});
+    };
+    auto ellipse = [&](float cx, float cy, float rx, float ry, ccColor4F col) {
+        std::vector<CCPoint> v;
+        for (int k = 0; k < 24; ++k) {
+            float a = static_cast<float>(k) * 6.2831853f / 24.f;
+            v.push_back(P(cx + rx * std::cos(a), cy + ry * std::sin(a)));
+        }
+        dn->drawPolygon(v.data(), static_cast<unsigned int>(v.size()), col, 0.f, ccColor4F{0, 0, 0, 0});
+    };
+    switch (i) {
+        case 0: // planet
+            ellipse(24, 24, 18, 18, C(168, 60, 110));
+            ellipse(18, 17, 7, 7, C(232, 121, 168));
+            for (int k = 0; k < 20; ++k) {
+                float a0 = static_cast<float>(k) * 6.2831853f / 20.f;
+                float a1 = static_cast<float>(k + 1) * 6.2831853f / 20.f;
+                dn->drawSegment(P(24 + 23 * std::cos(a0), 26 + 5 * std::sin(a0)),
+                                P(24 + 23 * std::cos(a1), 26 + 5 * std::sin(a1)), 0.9f, C(245, 195, 90));
+            }
+            break;
+        case 1: // cube
+            poly({{8, 16}, {26, 8}, {40, 16}, {22, 24}}, C(143, 211, 255));
+            poly({{8, 16}, {22, 24}, {22, 42}, {8, 34}}, C(42, 163, 217));
+            poly({{22, 24}, {40, 16}, {40, 34}, {22, 42}}, C(26, 111, 163));
+            break;
+        case 2: // octagon prism
+            poly({{14, 10}, {34, 10}, {44, 24}, {34, 38}, {14, 38}, {4, 24}}, C(181, 140, 255));
+            poly({{14, 10}, {34, 10}, {30, 18}, {18, 18}}, C(227, 212, 255));
+            break;
+        case 3: // diamond
+            poly({{24, 4}, {42, 20}, {24, 44}, {6, 20}}, C(63, 208, 201));
+            poly({{24, 4}, {42, 20}, {24, 20}}, C(159, 243, 238));
+            poly({{6, 20}, {24, 20}, {24, 44}}, C(35, 133, 127));
+            break;
+        case 4: // pyramid
+            poly({{24, 4}, {42, 40}, {6, 40}}, C(242, 179, 61));
+            poly({{24, 4}, {6, 40}, {24, 40}}, C(168, 109, 18));
+            break;
+        case 5: // tetrahedron
+            poly({{24, 4}, {44, 42}, {4, 42}}, C(76, 194, 122));
+            poly({{24, 4}, {4, 42}, {24, 42}}, C(37, 116, 74));
+            break;
+        case 6: // triangular prism
+            poly({{4, 36}, {14, 12}, {24, 36}}, C(228, 119, 90));
+            poly({{24, 36}, {14, 12}, {40, 22}, {30, 44}}, C(184, 73, 44));
+            break;
+        case 7: // pentagon prism
+            poly({{14, 8}, {34, 8}, {42, 20}, {36, 36}, {12, 36}, {6, 20}}, C(90, 169, 255));
+            poly({{14, 8}, {34, 8}, {42, 20}, {24, 24}, {6, 20}}, C(185, 219, 255));
+            break;
+        case 8: // hexagon prism
+            poly({{14, 8}, {34, 8}, {44, 24}, {34, 40}, {14, 40}, {4, 24}}, C(224, 85, 154));
+            poly({{14, 8}, {34, 8}, {44, 24}, {24, 24}, {4, 24}}, C(255, 179, 214));
+            break;
+        case 9: // cylinder
+            ellipse(24, 12, 16, 6, C(230, 235, 245));
+            poly({{8, 12}, {40, 12}, {40, 36}, {8, 36}}, C(168, 177, 200));
+            ellipse(24, 36, 16, 6, C(125, 135, 159));
+            break;
+        case 10: // cone
+            poly({{24, 4}, {40, 40}, {8, 40}}, C(240, 138, 75));
+            poly({{24, 4}, {8, 40}, {24, 40}}, C(179, 90, 38));
+            break;
+        case 11: // icosahedron
+            poly({{24, 4}, {42, 14}, {42, 34}, {24, 44}, {6, 34}, {6, 14}}, C(79, 209, 184));
+            poly({{24, 4}, {42, 14}, {24, 24}, {6, 14}}, C(184, 245, 232));
+            poly({{24, 24}, {42, 14}, {42, 34}, {24, 44}}, C(42, 140, 122));
+            break;
+        case 12: // dodecahedron
+            poly({{24, 4}, {40, 16}, {36, 36}, {12, 36}, {8, 16}}, C(232, 88, 79));
+            poly({{24, 4}, {40, 16}, {24, 22}, {8, 16}}, C(255, 176, 168));
+            break;
+        case 13: // torus
+            for (int k = 0; k < 24; ++k) {
+                float a0 = static_cast<float>(k) * 6.2831853f / 24.f;
+                float a1 = static_cast<float>(k + 1) * 6.2831853f / 24.f;
+                dn->drawSegment(P(24 + 14 * std::cos(a0), 24 + 14 * std::sin(a0)),
+                                P(24 + 14 * std::cos(a1), 24 + 14 * std::sin(a1)), 1.6f, C(192, 122, 166));
+            }
+            break;
+        case 14: // star
+            poly({{24, 3}, {30, 17}, {45, 18}, {33, 28}, {37, 44}, {24, 35}, {11, 44}, {15, 28}, {3, 18}, {18, 17}},
+                 C(245, 201, 61));
+            break;
+        default: break;
+    }
+    dn->setPosition({14.f, 18.f});
+    return dn;
+}
+
 void EffectsPanel::build3DGrid(CCMenu* menu) {
     static char const* NAMES[15] = {
         "Hanh tinh", "Lap phuong", "Bat giac", "Kim cuong", "Kim tu thap",
@@ -491,10 +592,11 @@ void EffectsPanel::build3DGrid(CCMenu* menu) {
         auto* plate = glass::rounded(66.f, 36.f, on ? ccColor3B{255, 255, 255} : ccColor3B{120, 130, 160}, on ? 110 : 40);
         plate->setPosition({33.f, 18.f});
         card->addChild(plate);
+        card->addChild(makeShapeIcon(i), 2);
         auto* name = CCLabelBMFont::create(NAMES[i], "chatFont.fnt");
-        name->setScale(0.42f);
+        name->setScale(0.34f);
         name->setColor(on ? ccColor3B{18, 22, 36} : ccColor3B{242, 245, 255});
-        name->setPosition({33.f, 18.f});
+        name->setPosition({43.f, 18.f});
         card->addChild(name, 2);
         auto* btn = CCMenuItemSpriteExtra::create(card, this, menu_selector(EffectsPanel::onShape));
         btn->setTag(i);
