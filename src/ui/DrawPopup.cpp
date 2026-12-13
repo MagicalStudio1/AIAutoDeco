@@ -19,6 +19,18 @@ ccColor4F toF(int key, float a = 1.f) {
     return {((key >> 16) & 255) / 255.f, ((key >> 8) & 255) / 255.f, (key & 255) / 255.f, a};
 }
 constexpr int BG_KEY = 0x1a3566;
+
+// Quadratic curve from a to b; the control point bulges 25% of the chord to the left of the drag.
+CCPoint curveCtrl(CCPoint a, CCPoint b) {
+    float dx = b.x - a.x, dy = b.y - a.y;
+    CCPoint mid{(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f};
+    return {mid.x - dy * 0.25f, mid.y + dx * 0.25f};
+}
+CCPoint curveAt(CCPoint a, CCPoint c, CCPoint b, float t) {
+    float u = 1.f - t;
+    return {u * u * a.x + 2.f * u * t * c.x + t * t * b.x, u * u * a.y + 2.f * u * t * c.y + t * t * b.y};
+}
+constexpr int kCurveSteps = 24;
 } // namespace
 
 // ============================================================================
@@ -125,6 +137,16 @@ void CanvasNode::ccTouchMoved(CCTouch* t, CCEvent*) {
         m_preview->clear();
         m_preview->drawSegment(m_pts.front(), p, rDisp, col);
         if (m_pts.size() == 1) m_pts.push_back(p); else m_pts.back() = p;
+    } else if (m_tool == DrawTool::Curve) {
+        m_preview->clear();
+        if (m_pts.size() == 1) m_pts.push_back(p); else m_pts.back() = p;
+        CCPoint a = m_pts.front(), b = m_pts.back(), c = curveCtrl(a, b);
+        CCPoint prev = a;
+        for (int i = 1; i <= kCurveSteps; ++i) {
+            CCPoint q = curveAt(a, c, b, static_cast<float>(i) / kCurveSteps);
+            m_preview->drawSegment(prev, q, rDisp, col);
+            prev = q;
+        }
     } else {
         m_preview->drawSegment(m_pts.back(), p, rDisp, col);
         m_pts.push_back(p);
@@ -138,14 +160,48 @@ void CanvasNode::commit() {
     int key = (m_tool == DrawTool::Eraser) ? -1 : packRGB(m_color);
     if (m_pts.size() == 1) {
         auto g = toGrid(m_pts[0]);
-        stampDisc(g.x, g.y, r, key);
+        if (m_tool == DrawTool::Eraser) floodErase(g);
+        else stampDisc(g.x, g.y, r, key);
     } else if (m_tool == DrawTool::Line) {
         stampSegment(toGrid(m_pts.front()), toGrid(m_pts.back()), r, key);
+    } else if (m_tool == DrawTool::Curve) {
+        CCPoint a = m_pts.front(), b = m_pts.back(), c = curveCtrl(a, b);
+        CCPoint prev = a;
+        for (int i = 1; i <= kCurveSteps; ++i) {
+            CCPoint q = curveAt(a, c, b, static_cast<float>(i) / kCurveSteps);
+            stampSegment(toGrid(prev), toGrid(q), r, key);
+            prev = q;
+        }
     } else {
         for (size_t i = 1; i < m_pts.size(); ++i) stampSegment(toGrid(m_pts[i - 1]), toGrid(m_pts[i]), r, key);
     }
     m_preview->clear();
     this->redraw();
+}
+
+// Erases the whole connected stroke (same colour, 8-neighbour) under a tap.
+void CanvasNode::floodErase(CCPoint g) {
+    int sx = static_cast<int>(std::floor(g.x)), sy = static_cast<int>(std::floor(g.y));
+    if (sx < 0 || sy < 0 || sx >= COLS || sy >= ROWS) return;
+    int key = m_grid[static_cast<size_t>(sy) * COLS + sx];
+    if (key == -1) return;
+    std::vector<int> stack{sy * COLS + sx};
+    m_grid[static_cast<size_t>(sy) * COLS + sx] = -1;
+    while (!stack.empty()) {
+        int idx = stack.back();
+        stack.pop_back();
+        int x = idx % COLS, y = idx / COLS;
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                int nx = x + dx, ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+                size_t n = static_cast<size_t>(ny) * COLS + nx;
+                if (m_grid[n] != key) continue;
+                m_grid[n] = -1;
+                stack.push_back(static_cast<int>(n));
+            }
+        }
+    }
 }
 
 void CanvasNode::ccTouchEnded(CCTouch* t, CCEvent*) {
@@ -285,15 +341,18 @@ bool DrawPopup::init(EditorUI* editorUI) {
         return spr;
     };
 
-    char const* toolNames[3] = {"Brush", "Line", "Eraser"};
-    for (int i = 0; i < 3; ++i) {
-        m_toolSprites[i] = addBtn(toolNames[i], 262.f - i * 27.f, menu_selector(DrawPopup::onTool), i);
+    // tools: 2x2 grid (Brush, Line / Eraser, Curve); tag = DrawTool value
+    char const* toolNames[4] = {"Brush", "Line", "Eraser", "Curve"};
+    float toolX[4] = {336.f, 404.f, 336.f, 404.f};
+    float toolY[4] = {262.f, 262.f, 235.f, 235.f};
+    for (int i = 0; i < 4; ++i) {
+        m_toolSprites[i] = addBtn(toolNames[i], toolY[i], menu_selector(DrawPopup::onTool), i, 64.f, toolX[i]);
     }
     m_toolSprites[0]->updateBGImage("GJ_button_01.png");
 
     auto* colorLbl = CCLabelBMFont::create("Color", "bigFont.fnt");
     colorLbl->setScale(0.36f);
-    colorLbl->setPosition({335.f, 178.f});
+    colorLbl->setPosition({335.f, 206.f});
     m_mainLayer->addChild(colorLbl);
 
     auto* sw = CCSprite::createWithSpriteFrameName("GJ_colorBtn_001.png");
@@ -302,21 +361,33 @@ bool DrawPopup::init(EditorUI* editorUI) {
     if (m_swatch) {
         m_swatch->setScale(0.7f);
         auto* swBtn = CCMenuItemSpriteExtra::create(m_swatch, this, menu_selector(DrawPopup::onColor));
-        swBtn->setPosition({384.f, 178.f});
+        swBtn->setPosition({384.f, 206.f});
         menu->addChild(swBtn);
     }
     this->refreshColorSwatch();
 
-    auto* thick = addBtn(fmt::format("Size: {}", m_thick).c_str(), 151.f, menu_selector(DrawPopup::onThickness));
+    // quick palette: one tap sets the brush colour
+    static constexpr ccColor3B kPalette[7] = {
+        {255, 80, 160}, {255, 220, 60}, {220, 60, 255}, {80, 220, 90},
+        {20, 20, 20}, {255, 255, 255}, {60, 200, 255}};
+    for (int i = 0; i < 7; ++i) {
+        auto* chip = CCLayerColor::create({kPalette[i].r, kPalette[i].g, kPalette[i].b, 255}, 14.f, 14.f);
+        auto* chipBtn = CCMenuItemSpriteExtra::create(chip, this, menu_selector(DrawPopup::onPalette));
+        chipBtn->setTag(i);
+        chipBtn->setPosition({326.f + i * 16.f, 180.f});
+        menu->addChild(chipBtn);
+    }
+
+    auto* thick = addBtn(fmt::format("Size: {}", m_thick).c_str(), 154.f, menu_selector(DrawPopup::onThickness));
     m_thickLabel = thick->m_label;
 
-    addBtn("<", 124.f, menu_selector(DrawPopup::onUndo), 0, 30.f, 332.f);
-    addBtn(">", 124.f, menu_selector(DrawPopup::onRedo), 0, 30.f, 367.f);
-    addBtn("Clr", 124.f, menu_selector(DrawPopup::onClear), 0, 34.f, 402.f);
+    addBtn("<", 128.f, menu_selector(DrawPopup::onUndo), 0, 30.f, 332.f);
+    addBtn(">", 128.f, menu_selector(DrawPopup::onRedo), 0, 30.f, 367.f);
+    addBtn("Clr", 128.f, menu_selector(DrawPopup::onClear), 0, 34.f, 402.f);
 
-    auto* ref = addBtn("Ref Img", 97.f, menu_selector(DrawPopup::onRef));
+    auto* ref = addBtn("Ref Img", 101.f, menu_selector(DrawPopup::onRef));
     m_refLabel = ref->m_label;
-    addBtn("Import AI", 70.f, menu_selector(DrawPopup::onAI), 0, 104.f, 367.f, "GJ_button_02.png");
+    addBtn("Import AI", 74.f, menu_selector(DrawPopup::onAI), 0, 104.f, 367.f, "GJ_button_02.png");
 
     auto* buildSpr = glass::GlassButton::create("Build", "goldFont.fnt", "GJ_button_01.png", 0.8f);
     auto* buildBtn = CCMenuItemSpriteExtra::create(buildSpr, this, menu_selector(DrawPopup::onBuild));
@@ -342,8 +413,18 @@ void DrawPopup::refreshColorSwatch() {
 
 void DrawPopup::onTool(CCObject* sender) {
     int i = static_cast<CCNode*>(sender)->getTag();
-    for (int k = 0; k < 3; ++k) m_toolSprites[k]->updateBGImage(k == i ? "GJ_button_01.png" : "GJ_button_04.png");
+    for (int k = 0; k < 4; ++k) m_toolSprites[k]->updateBGImage(k == i ? "GJ_button_01.png" : "GJ_button_04.png");
     m_canvas->setTool(static_cast<DrawTool>(i));
+}
+
+void DrawPopup::onPalette(CCObject* sender) {
+    static constexpr ccColor3B kPalette[7] = {
+        {255, 80, 160}, {255, 220, 60}, {220, 60, 255}, {80, 220, 90},
+        {20, 20, 20}, {255, 255, 255}, {60, 200, 255}};
+    int i = static_cast<CCNode*>(sender)->getTag();
+    if (i < 0 || i >= 7) return;
+    m_color = kPalette[i];
+    this->refreshColorSwatch();
 }
 
 void DrawPopup::onColor(CCObject*) {
@@ -468,6 +549,10 @@ bool AIPromptPopup::init(std::vector<uint8_t> refBytes, Done done) {
     m_done = std::move(done);
     this->setTitle("Import AI", "bigFont.fnt", 0.7f);
 
+    auto* inputBg = glass::rounded(300.f, 36.f, {120, 130, 160}, 70);
+    inputBg->setPosition({m_size.width * 0.5f, m_size.height - 62.f});
+    m_mainLayer->addChild(inputBg);
+
     m_input = TextInput::create(290.f, "Object? e.g. gold coin, pixel tree...", "chatFont.fnt");
     m_input->setPosition({m_size.width * 0.5f, m_size.height - 62.f});
     m_mainLayer->addChild(m_input);
@@ -476,6 +561,9 @@ bool AIPromptPopup::init(std::vector<uint8_t> refBytes, Done done) {
     m_status->setScale(0.7f);
     m_status->setColor({150, 205, 255});
     m_status->setPosition({m_size.width * 0.5f, 74.f});
+    auto* statusBg = glass::rounded(300.f, 26.f, {120, 130, 160}, 50);
+    statusBg->setPosition({m_size.width * 0.5f, 74.f});
+    m_mainLayer->addChild(statusBg);
     m_mainLayer->addChild(m_status);
 
     auto* menu = CCMenu::create();

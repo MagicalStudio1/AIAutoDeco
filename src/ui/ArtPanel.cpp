@@ -1,4 +1,9 @@
 #include "ArtPanel.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <sstream>
+#include <string>
+#include <vector>
 #include "../deco/Placement.hpp"
 #include "DrawPopup.hpp"
 #include <Geode/ui/Notification.hpp>
@@ -220,6 +225,45 @@ void ArtPanel::onPaste(CCObject*) {
     this->setStatus(fmt::format("Done! {} objects. Undo to remove.", n), {140, 255, 170});
 }
 
+// Small top-down preview of a saved build: one dot per object (sampled), fitted into w x h.
+CCNode* makeThumb(std::string const& data, float w, float h) {
+    auto* dn = CCDrawNode::create();
+    size_t total = static_cast<size_t>(std::count(data.begin(), data.end(), ';')) + 1;
+    size_t stride = std::max<size_t>(1, total / 1500);
+    std::vector<CCPoint> pts;
+    float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
+    size_t obj = 0, pos = 0;
+    while (pos < data.size()) {
+        size_t end = data.find(';', pos);
+        if (end == std::string::npos) end = data.size();
+        if (end > pos && obj % stride == 0) {
+            std::stringstream ss(data.substr(pos, end - pos));
+            std::string key, val;
+            float x = 0.f, y = 0.f;
+            bool hx = false, hy = false;
+            while (std::getline(ss, key, ',') && std::getline(ss, val, ',')) {
+                if (key == "2") { x = std::strtof(val.c_str(), nullptr); hx = true; }
+                else if (key == "3") { y = std::strtof(val.c_str(), nullptr); hy = true; }
+            }
+            if (hx && hy) {
+                pts.push_back({x, y});
+                minX = std::min(minX, x); maxX = std::max(maxX, x);
+                minY = std::min(minY, y); maxY = std::max(maxY, y);
+            }
+        }
+        ++obj;
+        pos = end + 1;
+    }
+    if (pts.empty()) return dn;
+    float spanX = std::max(1.f, maxX - minX), spanY = std::max(1.f, maxY - minY);
+    float scale = std::min(w / spanX, h / spanY);
+    float ox = (w - spanX * scale) * 0.5f, oy = (h - spanY * scale) * 0.5f;
+    for (auto const& p : pts) {
+        dn->drawDot({ox + (p.x - minX) * scale, oy + (p.y - minY) * scale}, 1.2f, ccColor4F{0.55f, 0.85f, 1.f, 0.9f});
+    }
+    return dn;
+}
+
 // ============================================================================
 // HistoryPopup
 // ============================================================================
@@ -235,7 +279,7 @@ HistoryPopup* HistoryPopup::create(EditorUI* editorUI) {
 }
 
 bool HistoryPopup::init(EditorUI* editorUI) {
-    if (!Popup::init(380.f, 270.f, "square02_001.png")) return false;
+    if (!Popup::init(380.f, 330.f, "square02_001.png")) return false;
     glass::styleBg(m_bgSprite);
     m_editorUI = editorUI;
     this->setTitle("History", "bigFont.fnt", 0.7f);
@@ -262,12 +306,19 @@ void HistoryPopup::rebuild() {
         return;
     }
 
-    for (size_t i = 0; i < entries.size(); ++i) {
-        float y = m_size.height - 62.f - static_cast<float>(i) * 24.f;
+    // six rows fit the popup; the store keeps the newest eight
+    size_t rows = std::min<size_t>(entries.size(), 6);
+    for (size_t i = 0; i < rows; ++i) {
+        float y = m_size.height - 66.f - static_cast<float>(i) * 44.f;
+
+        auto* thumb = makeThumb(entries[i].data, 36.f, 36.f);
+        thumb->setPosition({22.f, y - 18.f});
+        m_list->addChild(thumb);
+
         auto* lbl = CCLabelBMFont::create(fmt::format("{} - {} obj", entries[i].label, entries[i].count).c_str(), "chatFont.fnt");
         lbl->setScale(0.7f);
         lbl->setAnchorPoint({0.f, 0.5f});
-        lbl->setPosition({22.f, y});
+        lbl->setPosition({72.f, y});
         m_list->addChild(lbl);
 
         auto* pSpr = glass::GlassButton::create("Paste", 46, true, "bigFont.fnt", "GJ_button_01.png", 20.f, 0.4f);

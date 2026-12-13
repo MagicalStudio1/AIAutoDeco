@@ -12,7 +12,7 @@
 
 namespace autodeco {
 
-enum class DrawTool { Brush, Line, Eraser };
+enum class DrawTool { Brush, Line, Eraser, Curve };
 
 class CanvasNode : public cocos2d::CCLayer {
 public:
@@ -50,6 +50,7 @@ protected:
     void stampSegment(cocos2d::CCPoint a, cocos2d::CCPoint b, float r, int key);
     cocos2d::CCPoint toGrid(cocos2d::CCPoint local) const;
     void commit();
+    void floodErase(cocos2d::CCPoint g);
 
     cocos2d::CCSize m_size;
     float m_cell = 2.f;
@@ -73,6 +74,7 @@ protected:
     bool init(EditorUI* editorUI);
     void onClose(cocos2d::CCObject* sender) override;
     void onTool(cocos2d::CCObject*);
+    void onPalette(cocos2d::CCObject*);
     void onColor(cocos2d::CCObject*);
     void onThickness(cocos2d::CCObject*);
     void onUndo(cocos2d::CCObject*);
@@ -86,7 +88,7 @@ protected:
 
     EditorUI* m_editorUI = nullptr;
     CanvasNode* m_canvas = nullptr;
-    glass::GlassButton* m_toolSprites[3] = {nullptr, nullptr, nullptr};
+    glass::GlassButton* m_toolSprites[4] = {nullptr, nullptr, nullptr, nullptr};
     cocos2d::CCSprite* m_swatch = nullptr;
     cocos2d::CCLabelBMFont* m_thickLabel = nullptr;
     cocos2d::CCLabelBMFont* m_refLabel = nullptr;
