@@ -21,7 +21,7 @@ protected:
     void pushMessage(std::string const& role, std::string const& text);
 
     EditorUI* m_editorUI = nullptr;
-    ScrollLayer* m_scroll = nullptr;
+    geode::ScrollLayer* m_scroll = nullptr;
     cocos2d::CCLabelBMFont* m_log = nullptr;
     cocos2d::CCLabelBMFont* m_status = nullptr;
     geode::TextInput* m_input = nullptr;
