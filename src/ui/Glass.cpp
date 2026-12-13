@@ -45,8 +45,6 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     const float bgR = 20.f / 255.f, bgG = 24.f / 255.f, bgB = 40.f / 255.f;
     float cr = color.r / 255.f, cg = color.g / 255.f, cb = color.b / 255.f;
     ccColor4F fill{blend(cr, bgR, a), blend(cg, bgG, a), blend(cb, bgB, a), 1.f};
-    ccColor4F sheen{blend(1.f, fill.r, 0.10f), blend(1.f, fill.g, 0.10f), blend(1.f, fill.b, 0.10f), 1.f};
-    ccColor4F rim{blend(1.f, fill.r, 0.30f), blend(1.f, fill.g, 0.30f), blend(1.f, fill.b, 0.30f), 1.f};
 
     auto* dn = CCDrawNode::create();
     // soft 1px edge (CCDrawNode has no anti-aliasing): a slightly larger, blended outline underneath
@@ -57,14 +55,6 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
 
     auto pts = roundedPoints(w, h, r);
     dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()), fill, 0.f, ccColor4F{0, 0, 0, 0});
-
-    auto hi = roundedPoints(w - 6.f, h * 0.46f, std::min(r, h * 0.2f));
-    for (auto& q : hi) { q.x += 3.f; q.y += h * 0.52f; }
-    dn->drawPolygon(hi.data(), static_cast<unsigned int>(hi.size()), sheen, 0.f, ccColor4F{0, 0, 0, 0});
-
-    for (size_t i = 0; i < pts.size(); ++i) {
-        dn->drawSegment(pts[i], pts[(i + 1) % pts.size()], 0.7f, rim);
-    }
 
     holder->addChild(dn);
     return holder;
