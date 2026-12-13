@@ -11,7 +11,7 @@ namespace {
 // Rounded-rect outline as a convex polygon (no texture files needed)
 std::vector<CCPoint> roundedPoints(float w, float h, float r) {
     std::vector<CCPoint> p;
-    const int seg = 6;
+    const int seg = 14;
     const float pi = 3.14159265f;
     auto arc = [&](float cx, float cy, float a0) {
         for (int i = 0; i <= seg; ++i) {
@@ -49,6 +49,12 @@ CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
     ccColor4F rim{blend(1.f, fill.r, 0.30f), blend(1.f, fill.g, 0.30f), blend(1.f, fill.b, 0.30f), 1.f};
 
     auto* dn = CCDrawNode::create();
+    // soft 1px edge (CCDrawNode has no anti-aliasing): a slightly larger, blended outline underneath
+    ccColor4F halo{(fill.r + bgR / 255.f) * 0.5f, (fill.g + bgG / 255.f) * 0.5f, (fill.b + bgB / 255.f) * 0.5f, 1.f};
+    auto edge = roundedPoints(w + 1.6f, h + 1.6f, r + 0.8f);
+    for (auto& q : edge) { q.x -= 0.8f; q.y -= 0.8f; }
+    dn->drawPolygon(edge.data(), static_cast<unsigned int>(edge.size()), halo, 0.f, ccColor4F{0, 0, 0, 0});
+
     auto pts = roundedPoints(w, h, r);
     dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()), fill, 0.f, ccColor4F{0, 0, 0, 0});
 

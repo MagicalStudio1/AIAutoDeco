@@ -17,11 +17,17 @@ protected:
     bool init(EditorUI* editorUI);
     void onSend(cocos2d::CCObject*);
     void onClear(cocos2d::CCObject*);
+    void onScrollUp(cocos2d::CCObject*);
+    void onScrollDown(cocos2d::CCObject*);
+    void applyScroll();
     void refreshLog();
     void pushMessage(std::string const& role, std::string const& text);
 
     EditorUI* m_editorUI = nullptr;
-    geode::ScrollLayer* m_scroll = nullptr;
+    cocos2d::CCClippingNode* m_clip = nullptr;
+    cocos2d::CCNode* m_content = nullptr;
+    float m_contentH = 0.f;
+    float m_scroll = 0.f;
     cocos2d::CCLabelBMFont* m_log = nullptr;
     cocos2d::CCLabelBMFont* m_status = nullptr;
     geode::TextInput* m_input = nullptr;
