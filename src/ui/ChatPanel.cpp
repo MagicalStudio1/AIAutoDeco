@@ -1,14 +1,18 @@
 #include "ChatPanel.hpp"
 #include "Glass.hpp"
 
+#include <algorithm>
+
 using namespace geode::prelude;
 
 namespace autodeco {
 
 namespace {
-constexpr size_t kMaxMessages = 16;
+constexpr size_t kMaxMessages = 30;
 constexpr float kW = 392.f;
 constexpr float kH = 232.f;
+// transcript area (scrollable)
+constexpr float kBoxX = 16.f, kBoxY = 72.f, kBoxW = 360.f, kBoxH = 150.f;
 } // namespace
 
 ChatPanel* ChatPanel::create(EditorUI* editorUI) {
@@ -31,38 +35,44 @@ bool ChatPanel::init(EditorUI* editorUI) {
     menu->setContentSize({kW, kH});
     this->addChild(menu);
 
-    // transcript box
-    auto* box = glass::rounded(kW, 150.f, {120, 130, 160}, 60);
-    box->setPosition({kW * 0.5f, kH - 14.f - 75.f});
+    // transcript background
+    auto* box = glass::rounded(kBoxW, kBoxH, {120, 130, 160}, 60);
+    box->setPosition({kBoxX + kBoxW * 0.5f, kBoxY + kBoxH * 0.5f});
     this->addChild(box);
 
-    m_log = CCLabelBMFont::create("", "chatFont.fnt", kW - 24.f, kCCTextAlignmentLeft, {0.f, 0.f});
+    // scrollable transcript
+    m_scroll = ScrollLayer::create(CCSize{kBoxW, kBoxH});
+    m_scroll->setPosition({kBoxX, kBoxY});
+    this->addChild(m_scroll, 1);
+
+    m_log = CCLabelBMFont::create("", "chatFont.fnt", (kBoxW - 28.f) / 0.5f, kCCTextAlignmentLeft, {0.f, 0.f});
     m_log->setScale(0.5f);
     m_log->setAnchorPoint({0.f, 1.f});
-    m_log->setPosition({12.f, kH - 22.f});
     m_log->setColor({242, 245, 255});
-    this->addChild(m_log);
+    m_scroll->m_contentLayer->addChild(m_log);
 
+    // status line (left) and clear button (right) above the input row
     m_status = CCLabelBMFont::create("Ask for a decoration idea. Key: Design > API Config.", "chatFont.fnt");
-    m_status->setScale(0.45f);
+    m_status->setScale(0.42f);
     m_status->setColor({150, 205, 255});
     m_status->setAnchorPoint({0.f, 0.5f});
-    m_status->setPosition({12.f, 62.f});
+    m_status->setPosition({kBoxX, 54.f});
     this->addChild(m_status);
 
-    m_input = TextInput::create(kW - 100.f, "Type a message...", "chatFont.fnt");
-    m_input->setPosition({(kW - 100.f) * 0.5f + 12.f, 30.f});
+    auto* clearSpr = glass::GlassButton::create("Clear", 72, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.36f);
+    auto* clearBtn = CCMenuItemSpriteExtra::create(clearSpr, this, menu_selector(ChatPanel::onClear));
+    clearBtn->setPosition({kBoxX + kBoxW - 36.f, 54.f});
+    menu->addChild(clearBtn);
+
+    // input row: text field (left), send (right)
+    m_input = TextInput::create(260.f, "Type a message...", "chatFont.fnt");
+    m_input->setPosition({kBoxX + 130.f, 18.f});
     this->addChild(m_input);
 
     auto* sendSpr = glass::GlassButton::create("Send", 72, true, "bigFont.fnt", "GJ_button_01.png", 28.f, 0.45f);
     auto* sendBtn = CCMenuItemSpriteExtra::create(sendSpr, this, menu_selector(ChatPanel::onSend));
-    sendBtn->setPosition({kW - 50.f, 30.f});
+    sendBtn->setPosition({kBoxX + kBoxW - 36.f, 18.f});
     menu->addChild(sendBtn);
-
-    auto* clearSpr = glass::GlassButton::create("Clear", 80, true, "bigFont.fnt", "GJ_button_05.png", 26.f, 0.38f);
-    auto* clearBtn = CCMenuItemSpriteExtra::create(clearSpr, this, menu_selector(ChatPanel::onClear));
-    clearBtn->setPosition({kW - 46.f, 62.f});
-    menu->addChild(clearBtn);
 
     refreshLog();
     return true;
@@ -75,15 +85,24 @@ void ChatPanel::pushMessage(std::string const& role, std::string const& text) {
 }
 
 void ChatPanel::refreshLog() {
-    if (!m_log) return;
+    if (!m_log || !m_scroll) return;
     std::string out;
     for (auto const& [role, text] : m_history) {
         out += (role == "assistant") ? "AI: " : "You: ";
         out += text;
-        out += "\n";
+        out += "\n\n";
     }
     if (out.empty()) out = "No messages yet.";
     m_log->setString(out.c_str());
+
+    // size the scroll content to the text so it can be dragged
+    float textH = m_log->getContentSize().height * m_log->getScale() + 16.f;
+    float contentH = std::max(kBoxH, textH);
+    auto* content = m_scroll->m_contentLayer;
+    content->setContentSize({kBoxW, contentH});
+    m_log->setPosition({12.f, contentH - 8.f});
+    // short chats sit at the top; long chats show the newest messages at the bottom
+    content->setPositionY(textH <= kBoxH ? kBoxH - contentH : 0.f);
 }
 
 void ChatPanel::onSend(cocos2d::CCObject*) {
