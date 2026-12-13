@@ -325,7 +325,7 @@ void EffectsPanel::selectSubTab(int index) {
         float bw = 114.f;
         if (index == 2) {
             x = (i == 0) ? 296.f : 396.f;
-            y = m_size.height - 84.f;
+            y = m_size.height - 88.f;
             bw = 96.f;
         }
         auto* spr = ButtonSprite::create(fmt::format("{}: {}", c.name, c.options[c.index]).c_str(), bw, true, "bigFont.fnt", "GJ_button_04.png", 26.f, 0.38f);
@@ -482,7 +482,6 @@ void EffectsPanel::build3DGrid(CCMenu* menu) {
         "Tu dien", "Lang tru tam giac", "Ngu giac", "Luc giac", "Tru",
         "Non", "Icosaedron", "Dodecaedron", "Vanh khuyen", "Ngoi sao"
     };
-    auto dir = Mod::get()->getResourcesDir();
     float cx = m_size.width * 0.5f;
     for (int i = 0; i < 15; ++i) {
         int c = i % 5, r = i / 5;
@@ -492,17 +491,15 @@ void EffectsPanel::build3DGrid(CCMenu* menu) {
         auto* plate = glass::rounded(66.f, 36.f, on ? ccColor3B{255, 255, 255} : ccColor3B{120, 130, 160}, on ? 110 : 40);
         plate->setPosition({33.f, 18.f});
         card->addChild(plate);
-        auto* icon = CCSprite::create((dir / ("icon_" + std::to_string(i) + ".png")).string().c_str());
-        if (icon) {
-            icon->setScale(28.f / 96.f);
-            icon->setPosition({33.f, 18.f});
-            card->addChild(icon, 2);
-        }
+        auto* name = CCLabelBMFont::create(NAMES[i], "chatFont.fnt");
+        name->setScale(0.42f);
+        name->setColor(on ? ccColor3B{18, 22, 36} : ccColor3B{242, 245, 255});
+        name->setPosition({33.f, 18.f});
+        card->addChild(name, 2);
         auto* btn = CCMenuItemSpriteExtra::create(card, this, menu_selector(EffectsPanel::onShape));
         btn->setTag(i);
         btn->setPosition({cx + (static_cast<float>(c) - 2.f) * 74.f, 172.f - static_cast<float>(r) * 44.f});
         menu->addChild(btn);
-        (void)NAMES;
     }
     if (m_selLabel) {
         m_selLabel->setAnchorPoint({0.f, 0.5f});

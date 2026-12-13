@@ -96,10 +96,10 @@ void GlassButton::updateBGImage(char const* bgName) {
     ccColor3B col{255, 255, 255};
     GLubyte op = 34;
     ccColor3B txt{245, 247, 255};
-    if (n == "GJ_button_01.png") { col = WHITE_; op = 242; txt = {18, 22, 36}; }
+    if (n == "GJ_button_01.png") { col = ACCENT; op = 240; txt = {255, 255, 255}; }
     else if (n == "GJ_button_02.png") { col = ACCENT; op = 235; txt = {255, 255, 255}; }
     else if (n == "GJ_button_06.png") { col = {220, 70, 85}; op = 235; txt = {255, 255, 255}; }
-    else if (n == "GJ_button_05.png") { col = {120, 130, 160}; op = 90; }
+    else if (n == "GJ_button_05.png") { col = {70, 82, 120}; op = 200; txt = {255, 255, 255}; }
 
     m_bg = rounded(m_w, m_h, col, op);
     m_bg->setPosition({m_w * 0.5f, m_h * 0.5f});
