@@ -495,6 +495,10 @@ void AIClient::requestChat(
         body["contents"] = contents;
         matjson::Value genCfg = matjson::Value::object();
         genCfg["temperature"] = 0.7;
+        // Chat does not need hidden reasoning; turning it off makes replies much faster.
+        matjson::Value think = matjson::Value::object();
+        think["thinkingBudget"] = 0;
+        genCfg["thinkingConfig"] = think;
         body["generationConfig"] = genCfg;
         req.bodyJSON(body);
     } else {
