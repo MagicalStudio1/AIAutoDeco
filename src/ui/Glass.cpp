@@ -7,22 +7,61 @@ using namespace geode::prelude;
 
 namespace autodeco::glass {
 
-CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
-    // Use GD's own rounded square (GJ_square01) so it always loads with the game.
-    // Pre-blend over the dark popup background so the result is opaque and readable.
-    const float a = static_cast<float>(opacity) / 255.f;
-    const float bgR = 20.f, bgG = 24.f, bgB = 40.f;
-    auto mix = [a](float c, float bg) { return std::clamp(c * a + bg * (1.f - a), 0.f, 255.f); };
-    ccColor3B blended{
-        static_cast<GLubyte>(mix(color.r, bgR)),
-        static_cast<GLubyte>(mix(color.g, bgG)),
-        static_cast<GLubyte>(mix(color.b, bgB))};
+namespace {
+// Rounded-rect outline as a convex polygon (no texture files needed)
+std::vector<CCPoint> roundedPoints(float w, float h, float r) {
+    std::vector<CCPoint> p;
+    const int seg = 6;
+    const float pi = 3.14159265f;
+    auto arc = [&](float cx, float cy, float a0) {
+        for (int i = 0; i <= seg; ++i) {
+            float a = a0 + (pi / 2.f) * static_cast<float>(i) / seg;
+            p.push_back({cx + r * std::cos(a), cy + r * std::sin(a)});
+        }
+    };
+    arc(w - r, h - r, 0.f);
+    arc(r, h - r, pi / 2.f);
+    arc(r, r, pi);
+    arc(w - r, r, 1.5f * pi);
+    return p;
+}
+} // namespace
 
-    auto* spr = CCScale9Sprite::create("GJ_square01.png");
-    spr->setContentSize({w, h});
-    spr->setColor(blended);
-    spr->setOpacity(255);
-    return spr;
+CCNode* rounded(float w, float h, ccColor3B color, GLubyte opacity) {
+    auto* holder = CCNode::create();
+    holder->setContentSize({w, h});
+    holder->setAnchorPoint({0.5f, 0.5f});
+    holder->ignoreAnchorPointForPosition(false);
+
+    float r = std::min(std::min(w, h) * 0.5f, 12.f);
+    float a = static_cast<float>(opacity) / 255.f;
+
+    // Pre-blend over the dark popup background and draw fully opaque.
+    // Translucent CCDrawNode fills rendered as solid white on some devices.
+    auto blend = [a](float c, float bg, float amt) {
+        float t = c * amt + bg * (1.f - amt);
+        return std::clamp(t, 0.f, 1.f);
+    };
+    const float bgR = 20.f / 255.f, bgG = 24.f / 255.f, bgB = 40.f / 255.f;
+    float cr = color.r / 255.f, cg = color.g / 255.f, cb = color.b / 255.f;
+    ccColor4F fill{blend(cr, bgR, a), blend(cg, bgG, a), blend(cb, bgB, a), 1.f};
+    ccColor4F sheen{blend(1.f, fill.r, 0.10f), blend(1.f, fill.g, 0.10f), blend(1.f, fill.b, 0.10f), 1.f};
+    ccColor4F rim{blend(1.f, fill.r, 0.30f), blend(1.f, fill.g, 0.30f), blend(1.f, fill.b, 0.30f), 1.f};
+
+    auto* dn = CCDrawNode::create();
+    auto pts = roundedPoints(w, h, r);
+    dn->drawPolygon(pts.data(), static_cast<unsigned int>(pts.size()), fill, 0.f, ccColor4F{0, 0, 0, 0});
+
+    auto hi = roundedPoints(w - 6.f, h * 0.46f, std::min(r, h * 0.2f));
+    for (auto& q : hi) { q.x += 3.f; q.y += h * 0.52f; }
+    dn->drawPolygon(hi.data(), static_cast<unsigned int>(hi.size()), sheen, 0.f, ccColor4F{0, 0, 0, 0});
+
+    for (size_t i = 0; i < pts.size(); ++i) {
+        dn->drawSegment(pts[i], pts[(i + 1) % pts.size()], 0.7f, rim);
+    }
+
+    holder->addChild(dn);
+    return holder;
 }
 
 void styleBg(CCNodeRGBA* bg) {
